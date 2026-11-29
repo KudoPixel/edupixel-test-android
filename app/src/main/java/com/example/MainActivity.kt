@@ -1,10 +1,16 @@
 package com.example
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -95,10 +101,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.example.ui.theme.EduPixelTheme
 import kotlin.math.roundToInt
 
@@ -685,6 +694,41 @@ private fun EduPixelWebView(
           CookieManager.getInstance().setAcceptCookie(true)
           CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
 
+          val allowedOrigin = "http://127.0.0.1:$port"
+          val supportsModernBridge =
+            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+              WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+
+          if (supportsModernBridge) {
+            WebViewCompat.addWebMessageListener(
+              this,
+              WEB_PRINT_BRIDGE_NAME,
+              setOf(allowedOrigin),
+            ) { view, message, sourceOrigin, _, _ ->
+              if (
+                message.data == WEB_PRINT_COMMAND &&
+                sourceOrigin.scheme == "http" &&
+                sourceOrigin.host == "127.0.0.1" &&
+                sourceOrigin.port == port
+              ) {
+                view.post { createWebPrintJob(view) }
+              }
+            }
+            WebViewCompat.addDocumentStartJavaScript(
+              this,
+              WINDOW_PRINT_OVERRIDE_JS,
+              setOf(allowedOrigin),
+            )
+          } else {
+            addJavascriptInterface(
+              LegacyPrintJsInterface(
+                webView = this,
+                allowedPort = port,
+              ),
+              LEGACY_PRINT_BRIDGE_NAME,
+            )
+          }
+
           webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
               progress = newProgress
@@ -712,9 +756,18 @@ private fun EduPixelWebView(
               return uri.scheme != "http" || uri.host != "127.0.0.1" || uri.port != port
             }
 
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+              if (!supportsModernBridge && isAllowedLocalUrl(url, port)) {
+                view.evaluateJavascript(WINDOW_PRINT_OVERRIDE_JS, null)
+              }
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
               canGoBack = view.canGoBack()
               CookieManager.getInstance().flush()
+              if (!supportsModernBridge && isAllowedLocalUrl(url, port)) {
+                view.evaluateJavascript(WINDOW_PRINT_OVERRIDE_JS, null)
+              }
             }
           }
           webViewRef = this
@@ -743,4 +796,82 @@ private fun EduPixelWebView(
       )
     }
   }
+}
+
+private const val WEB_PRINT_BRIDGE_NAME = "EduPixelPrintBridge"
+private const val LEGACY_PRINT_BRIDGE_NAME = "AndroidPrint"
+private const val WEB_PRINT_COMMAND = "print"
+
+internal const val WINDOW_PRINT_OVERRIDE_JS = """
+(function() {
+  if (window.__edupixelPrintInstalled) return;
+  window.__edupixelPrintInstalled = true;
+  window.print = function() {
+    try {
+      window.dispatchEvent(new Event('beforeprint'));
+    } catch (e) {}
+    if (window.$WEB_PRINT_BRIDGE_NAME && typeof window.$WEB_PRINT_BRIDGE_NAME.postMessage === 'function') {
+      window.$WEB_PRINT_BRIDGE_NAME.postMessage('$WEB_PRINT_COMMAND');
+    } else if (window.$LEGACY_PRINT_BRIDGE_NAME && typeof window.$LEGACY_PRINT_BRIDGE_NAME.printPage === 'function') {
+      window.$LEGACY_PRINT_BRIDGE_NAME.printPage();
+    }
+    try {
+      window.dispatchEvent(new Event('afterprint'));
+    } catch (e) {}
+  };
+})();
+"""
+
+private class LegacyPrintJsInterface(
+  private val webView: WebView,
+  private val allowedPort: Int,
+) {
+  @JavascriptInterface
+  fun printPage() {
+    webView.post {
+      if (isAllowedLocalUrl(webView.url, allowedPort)) {
+        createWebPrintJob(webView)
+      }
+    }
+  }
+}
+
+private fun isAllowedLocalUrl(url: String?, allowedPort: Int): Boolean {
+  if (url.isNullOrBlank()) return false
+  val uri = runCatching { url.toUri() }.getOrNull() ?: return false
+  return uri.scheme == "http" && uri.host == "127.0.0.1" && uri.port == allowedPort
+}
+
+internal fun buildPrintJobName(appName: String, pageTitle: String?): String {
+  val sanitizedTitle = pageTitle
+    ?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?.take(80)
+  return if (sanitizedTitle != null) {
+    "$appName - $sanitizedTitle"
+  } else {
+    "$appName Document"
+  }
+}
+
+private fun createWebPrintJob(webView: WebView) {
+  if (!webView.isAttachedToWindow) return
+  val printContext = findActivity(webView.context) ?: webView.context
+  val printManager = printContext.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+  val jobName = buildPrintJobName(
+    appName = printContext.getString(R.string.app_name),
+    pageTitle = webView.title,
+  )
+  val printAdapter = webView.createPrintDocumentAdapter(jobName)
+  printManager.print(
+    jobName,
+    printAdapter,
+    PrintAttributes.Builder().build(),
+  )
+}
+
+private tailrec fun findActivity(context: Context): Activity? = when (context) {
+  is Activity -> context
+  is ContextWrapper -> findActivity(context.baseContext)
+  else -> null
 }

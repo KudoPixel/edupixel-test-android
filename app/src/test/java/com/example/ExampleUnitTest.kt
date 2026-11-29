@@ -148,4 +148,14 @@ class ExampleUnitTest {
       tempRoot.deleteRecursively()
     }
   }
+
+  @Test
+  fun printOverrideScriptAndJobNameAreWellFormed() {
+    assertTrue(WINDOW_PRINT_OVERRIDE_JS.contains("window.print = function()"))
+    assertTrue(WINDOW_PRINT_OVERRIDE_JS.contains("EduPixelPrintBridge"))
+    assertTrue(WINDOW_PRINT_OVERRIDE_JS.contains("beforeprint"))
+    assertEquals("EduPixel - کارنامه", buildPrintJobName("EduPixel", "  کارنامه  "))
+    assertEquals("EduPixel Document", buildPrintJobName("EduPixel", "   "))
+    assertEquals("EduPixel Document", buildPrintJobName("EduPixel", null))
+  }
 }

@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>جدول نتایج</title>
+
+  <!-- فونت وزیر (Vazirmatn) -->
+
+  <style>
+    @font-face {
+      font-family: Vazirmatn;
+      src: url('/transcript/Vazirmatn.ttf') format('truetype');
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @media print {
+      #reportPages > .report-page + .report-page { break-before: page; }
+    }
+
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 4mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* بخش بالای صفحه (لوگوهای متقارن، عناوین و جدول خلاصه نتایج) */
+    .top-section {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 3mm;
+      flex-shrink: 0;
+    }
+
+    .top-right-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .header-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      padding: 0 14mm 0.8mm;
+    }
+
+    /* کادر لوگوها با ارتفاع یکسان */
+    .emblem {
+      --emblem-height: 15mm;
+      width: calc(var(--emblem-height) * 7 / 6);
+      height: var(--emblem-height);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .header-titles {
+      flex: 1;
+      text-align: center;
+      font-size: 7.3pt;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    /* نوار اطلاعات صنف دقیقاً بالای جدول */
+    .class-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      padding: 0.6mm 2.5mm;
+      font-size: 6.7pt;
+      font-weight: 700;
+      height: 5mm;
+      white-space: nowrap;
+    }
+
+    /* جدول خلاصه نتایج بالا سمت چپ */
+    .summary-mini-wrap {
+      width: 72mm;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-mini {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+    }
+
+    .summary-mini th,
+    .summary-mini td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 5.75pt;
+      padding: 0.2mm 0.5mm;
+      line-height: 1.15;
+      height: 3.7mm;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .summary-mini th {
+      font-weight: 700;
+    }
+
+    .summary-mini td:nth-child(even) {
+      font-weight: 700;
+    }
+
+    /* جدول اصلی نمرات */
+    .ledger-wrap {
+      border: 1.2px solid var(--border-color);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .ledger-table th,
+    .ledger-table td {
+      border: 0.7px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.05mm 0.25mm;
+      font-size: 5.75pt;
+      line-height: 1.1;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .ledger-table th {
+      font-weight: 700;
+    }
+
+    /* حذف لبه‌های بیرونی چون .ledger-wrap کادر بیرونی دارد */
+    .ledger-table tr:first-child th,
+    .ledger-table tr:first-child td {
+      border-top: none;
+    }
+
+    .ledger-table tr:last-child th,
+    .ledger-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ledger-table tr th:first-child,
+    .ledger-table tr td:first-child {
+      border-right: none;
+    }
+
+    .ledger-table tr th:last-child,
+    .ledger-table tr td:last-child {
+      border-left: none;
+    }
+
+    /* متن عمودی پایین به بالا */
+    .v-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.05;
+    }
+
+    /* ارتفاع کاهش‌یافته ردیف‌های جدول */
+    .row-id th,
+    .row-id td {
+      height: 4.1mm;
+      font-size: 5.9pt;
+    }
+
+    .id-val {
+      font-weight: 600;
+    }
+
+    .tazkira-val {
+      font-size: 5.45pt !important;
+      font-weight: 600;
+      letter-spacing: 0.15px;
+    }
+
+    /* ردیف عناوین ۳گانه امتحانات */
+    .row-subheaders th {
+      height: 11.4mm;
+      font-size: 5.3pt;
+    }
+
+    /* ردیف‌های دروس، خلاصه و حاضری */
+    .row-subject th,
+    .row-subject td {
+      height: 5.2mm;
+    }
+
+    .row-subject td {
+      font-weight: 600;
+    }
+
+    .row-total th,
+    .row-total td {
+      height: 4.2mm;
+      font-weight: 700;
+    }
+
+    .row-avg th,
+    .row-avg td {
+      height: 4.1mm;
+      font-size: 5.2pt !important;
+      font-weight: 600;
+    }
+
+    .row-result th,
+    .row-result td,
+    .row-grade th,
+    .row-grade td {
+      height: 4.2mm;
+      font-weight: 700;
+    }
+
+    .small-res {
+      font-size: 5.05pt !important;
+    }
+
+    .row-att th,
+    .row-att td {
+      height: 4.05mm;
+      font-weight: 600;
+    }
+
+    /* ستون باریک جداکننده بین دانش‌آموزان (فقط بین ستون اول تا قبل از ستون آخر) */
+    .spacer-top {
+      font-size: 5.5pt !important;
+    }
+
+    .spacer-body {
+      border-top: none !important;
+      border-bottom: none !important;
+    }
+
+    /* پاورقی: ۵ امضا با فاصله کاملاً مساوی از همدیگر */
+    .doc-footer {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5mm;
+      align-items: end;
+      padding: 5mm 2mm 0;
+      font-size: 6.5pt;
+      font-weight: 700;
+    }
+
+    .footer-sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .footer-sig-line {
+      width: 78%;
+      border-bottom: 0.7px dotted #6b7280;
+      margin-bottom: 1.5mm;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body data-report="results">
+
+  <!-- نوار کنترل (در چاپ نمایش داده نمی‌شود) -->
+  <div class="toolbar no-print">
+    <button type="button" class="btn-print" id="printReport" disabled>چاپ جدول نتایج (A4 افقی)</button>
+    <span id="overflowStatus" class="status-badge">در حال دریافت گزارش…</span>
+  </div>
+
+  <!-- برگه A4 افقی -->
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+  <div class="a4-landscape report-page">
+
+    <!-- بخش بالای جدول -->
+    <header class="top-section">
+      <div class="top-right-area">
+        <div class="header-main">
+          <div class="emblem">
+            <img
+              src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+              alt="نشان امارت اسلامی افغانستان"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+
+          <div class="header-titles">
+            <div>وزارت معارف</div>
+            <div data-province></div>
+            <div data-office></div>
+            <div data-school></div>
+          </div>
+
+          <div class="emblem">
+            <img
+              src="/transcript/MinistryOfEducation-Logo.svg"
+              alt="نشان وزارت معارف"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+
+        <div class="class-bar">
+          <span data-class></span>
+          <span data-year></span>
+          <span data-homeroom></span><span data-period></span>
+        </div>
+      </div>
+
+      <!-- جدول خلاصه نتایج بالا سمت چپ -->
+      <div class="summary-mini-wrap">
+        <table class="summary-mini">
+          <colgroup>
+            <col style="width: 29%;" />
+            <col style="width: 21%;" />
+            <col style="width: 29%;" />
+            <col style="width: 21%;" />
+          </colgroup>
+          <tr>
+            <th colspan="2">خلص نتایج چهارونیم ماهه</th>
+            <th colspan="2">خلص نتایج سالانه</th>
+          </tr><tbody data-summary></tbody></table>
+      </div>
+    </header>
+
+    <!-- جدول اصلی نمرات (۷ دانش‌آموز با ۶ فاصله‌گذار در بین آن‌ها و بدون فاصله در لبه چپ آخر) -->
+    <main class="ledger-wrap">
+      <table class="ledger-table">
+        <colgroup>
+          <!-- ستون برچسب‌های سمت راست (26mm) -->
+          <col style="width: 4.5mm;" />
+          <col style="width: 21.5mm;" />
+          <!-- دانش‌آموز 15 (35.15mm) + جداکننده (2.5mm) -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 16 + جداکننده -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 17 + جداکننده -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 18 + جداکننده -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 19 + جداکننده -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 20 + جداکننده -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" /><col style="width: 2.5mm;" />
+          <!-- دانش‌آموز 21 (ستون آخر بدون جداکننده در سمت چپ) -->
+          <col style="width: 11.71mm;" /><col style="width: 11.72mm;" /><col style="width: 11.72mm;" />
+        </colgroup>
+
+        <tbody data-ledger></tbody>
+      </table>
+    </main>
+
+    <!-- پاورقی: ۵ امضا با فاصله مساوی از همدیگر -->
+    <footer class="doc-footer">
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>امضاء نگران</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>امضاء سرمعلم</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی آمر لیسه</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>عضو علمی و انکشاف مسلکی</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی آمریت معارف حوزه/ ولسوالی</span>
+      </div>
+    </footer>
+
+  </div>
+
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/grade12.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خلص جدول نتایج</title>
+
+  <!-- فونت وزیر (Vazirmatn) -->
+
+  <style>
+    @font-face {
+      font-family: Vazirmatn;
+      src: url('/transcript/Vazirmatn.ttf') format('truetype');
+      font-weight: 100 900;
+    }
+    @media print { .report-page + .report-page { break-before: page; } }
+
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 16px;
+      padding: 4mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* بخش بالای صفحه */
+    .top-section {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 3mm;
+      flex-shrink: 0;
+    }
+
+    .top-right-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .page-no-row {
+      text-align: center;
+      font-size: 6.5pt;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.4mm;
+    }
+
+    .page-no-val {
+      text-decoration: underline;
+      margin-right: 1mm;
+    }
+
+    .header-main {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 3mm;
+    }
+
+    .top-sig-label {
+      width: 28mm;
+      font-size: 6.4pt;
+      font-weight: 700;
+      padding-top: 1mm;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .top-sig-label.left {
+      text-align: left;
+    }
+
+    /* کادر لوگوها با ارتفاع یکسان */
+    .emblem {
+      --emblem-height: 15mm;
+      width: calc(var(--emblem-height) * 7 / 6);
+      height: var(--emblem-height);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .header-titles {
+      flex: 1;
+      text-align: center;
+      font-size: 7.2pt;
+      font-weight: 700;
+      line-height: 1.38;
+    }
+
+    .header-subtitle {
+      font-size: 7.5pt;
+      margin-top: 0.3mm;
+    }
+
+    /* نوار اطلاعات صنف دقیقاً بالای جدول (بدون پرانتز) */
+    .class-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8mm 2mm 0.6mm;
+      font-size: 6.8pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* جدول خلاصه نتایج بالا سمت چپ */
+    .summary-mini-wrap {
+      width: 72mm;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-mini {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+    }
+
+    .summary-mini th,
+    .summary-mini td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 5.75pt;
+      padding: 0.2mm 0.5mm;
+      line-height: 1.15;
+      height: 3.7mm;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .summary-mini th {
+      font-weight: 700;
+    }
+
+    .summary-mini td:nth-child(even) {
+      font-weight: 700;
+    }
+
+    /* جدول اصلی ۱۰ ستونی */
+    .kholas-wrap {
+      flex: 1;
+      border: 1.2px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .kholas-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .kholas-table th,
+    .kholas-table td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.15mm 0.6mm;
+      font-size: 6.6pt;
+      line-height: 1.15;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .kholas-table th {
+      font-weight: 700;
+    }
+
+    /* حذف لبه‌های بیرونی درون کادر اصلی */
+    .kholas-table thead tr:first-child th {
+      border-top: none;
+    }
+
+    .kholas-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .kholas-table tr th:first-child,
+    .kholas-table tr td:first-child {
+      border-right: none;
+    }
+
+    .kholas-table tr th:last-child,
+    .kholas-table tr td:last-child {
+      border-left: none;
+    }
+
+    /* هدر جدول */
+    .kholas-table thead tr:first-child th {
+      height: 5mm;
+      font-size: 6.8pt;
+    }
+
+    .kholas-table thead tr:nth-child(2) th {
+      height: 5.2mm;
+      font-size: 6.7pt;
+    }
+
+    .v-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.05;
+    }
+
+    /* Empty cells need the same line box as populated cells. */
+    .kholas-table tbody td:empty::before {
+      content: "\00a0";
+    }
+
+    .kholas-table tbody td {
+      font-weight: 500;
+    }
+
+    .td-bold {
+      font-weight: 700 !important;
+    }
+
+    .td-name {
+      font-weight: 600 !important;
+    }
+
+    .td-tazkira {
+      font-family: 'Vazirmatn', Arial, monospace;
+      font-size: 6.35pt !important;
+      letter-spacing: 0.2px;
+    }
+
+    /* پاورقی تأییدیه‌ها (۲ خطی دقیقاً مطابق تصویر، بدون پرانتز) */
+    .doc-footer {
+      flex-shrink: 0;
+      padding-top: 2mm;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5mm;
+    }
+
+    .footer-statement {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 6.7pt;
+      font-weight: 700;
+      padding: 0 6mm;
+      white-space: nowrap;
+    }
+
+    .footer-sigs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 1.5mm 18mm 0.5mm;
+      font-size: 6.7pt;
+      font-weight: 700;
+    }
+
+    .footer-sigs span:nth-child(1) { text-align: right; }
+    .footer-sigs span:nth-child(2) { text-align: center; }
+    .footer-sigs span:nth-child(3) { text-align: left; }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body data-report="summary">
+  <div class="toolbar no-print">
+    <button type="button" class="btn-print" id="printReport" disabled>چاپ خلص جدول نتایج (A4 افقی)</button>
+    <span id="overflowStatus" class="status-badge" role="status">در حال دریافت گزارش…</span>
+  </div>
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+<section class="a4-landscape report-page">
+          <!-- بخش بالای صفحه -->
+          <header class="top-section">
+            <div class="top-right-area">
+              <div class="page-no-row">
+                <span>صفحه</span>
+                <span class="page-no-val" data-page-number></span>
+              </div>
+
+              <div class="header-main">
+                <div class="top-sig-label">امضاء نگران صنف</div>
+
+                <div class="emblem">
+                  <img
+                    src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+                    alt="نشان امارت اسلامی افغانستان"
+                    referrerpolicy="no-referrer"
+                  />
+                </div>
+
+                <div class="header-titles">
+                  <div>وزارت معارف</div>
+                  <div data-province></div>
+                  <div data-office></div>
+                  <div data-school></div>
+                  <div class="header-subtitle">خلص جدول نتایج</div>
+                </div>
+
+                <div class="emblem">
+                  <img
+                    src="/transcript/MinistryOfEducation-Logo.svg"
+                    alt="نشان وزارت معارف"
+                    referrerpolicy="no-referrer"
+                  />
+                </div>
+
+                <div class="top-sig-label left">امضاء سر معلم مربوطه</div>
+              </div>
+
+              <div class="class-bar">
+                <span data-class></span>
+                <span data-year></span><span data-period></span>
+              </div>
+            </div>
+
+            <!-- جدول خلاصه نتایج بالا سمت چپ -->
+            <div class="summary-mini-wrap">
+              <table class="summary-mini">
+                <colgroup>
+                  <col style="width: 29%;" />
+                  <col style="width: 21%;" />
+                  <col style="width: 29%;" />
+                  <col style="width: 21%;" />
+                </colgroup>
+                <thead><tr>
+                  <th colspan="2">خلص نتایج چهارونیم ماهه</th>
+                  <th colspan="2">خلص نتایج سالانه</th>
+                </tr></thead><tbody data-summary></tbody></table>
+            </div>
+          </header>
+
+          <!-- جدول اصلی ۱۰ ستونی -->
+          <main class="kholas-wrap">
+            <table class="kholas-table">
+              <colgroup>
+                <col style="width: 9mm;" />   <!-- شماره -->
+                <col style="width: 32mm;" />  <!-- نام -->
+                <col style="width: 32mm;" />  <!-- نام پدر -->
+                <col style="width: 32mm;" />  <!-- نام پدر کلان -->
+                <col style="width: 23mm;" />  <!-- نمبر اساس -->
+                <col style="width: 48mm;" />  <!-- نمبر تذکره -->
+                <col style="width: 25mm;" />  <!-- مجموعه نمرات -->
+                <col style="width: 26mm;" />  <!-- اوسط -->
+                <col style="width: 34mm;" />  <!-- نتیجه -->
+                <col style="width: 26mm;" />  <!-- درجه -->
+              </colgroup>
+              <thead>
+                <tr>
+                  <th rowspan="2"><span class="v-text">شماره</span></th>
+                  <th colspan="3">شهرت</th>
+                  <th rowspan="2">نمبر اساس</th>
+                  <th rowspan="2">نمبر تذکره</th>
+                  <th rowspan="2">مجموعه نمرات</th>
+                  <th rowspan="2">اوسط</th>
+                  <th rowspan="2">نتیجه</th>
+                  <th rowspan="2">درجه</th>
+                </tr>
+                <tr>
+                  <th>نام</th>
+                  <th>نام پدر</th>
+                  <th>نام پدر کلان</th>
+                </tr>
+              </thead>
+              <tbody>
+                
+              </tbody>
+            </table>
+          </main>
+
+          <!-- پاورقی تأییدیه‌ها (بدون پرانتز) -->
+          <footer class="doc-footer">
+            <div class="footer-statement">
+              <span data-page-statement></span>
+              <span data-homeroom></span>
+            </div>
+            <div class="footer-sigs">
+              <span>تائیدی آمر لیسه</span>
+              <span>عضو علمی و انکشاف مسلکی</span>
+              <span>تائیدی آمریت معارف حوزه/ ولسوالی</span>
+            </div>
+          </footer>
+        </section>
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/grade12.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

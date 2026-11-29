@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پیش‌نمایش اطلاع‌نامه</title>
+
+  <style>
+    @font-face {
+      font-family: 'Vazirmatn';
+      src: url('Vazirmatn.ttf') format('truetype');
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    :root {
+      --a5-width: 148mm;
+      --a5-height: 210mm;
+      --weight-body: 400;
+      --weight-label: 600;
+      --weight-heading: 700;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a5-width);
+      margin: 12px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 12px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: var(--weight-label);
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: var(--weight-body);
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* برگه دقیق A5 */
+    .a5-page {
+      width: var(--a5-width);
+      height: var(--a5-height);
+      margin: 0 auto 20px;
+      padding: 4.5mm 5mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* سربرگ */
+    .doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7mm;
+      margin-bottom: 0.6mm;
+      flex-shrink: 0;
+    }
+
+    /* نگهدارنده ۱:۱ استاندارد دولتی A5 (16.5mm × 16.5mm) با کاور از وسط */
+    .emblem {
+      --emblem-height: 16.5mm;
+      width: calc(var(--emblem-height) * 7 / 6);
+      height: var(--emblem-height);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .header-lines {
+      text-align: center;
+      line-height: 1.42;
+      font-size: 7.3pt;
+      font-weight: var(--weight-label);
+      flex: 1;
+      padding: 0 2mm;
+    }
+
+    .header-lines > :first-child, #headerSchoolName { font-weight: var(--weight-heading); }
+
+    .doc-title {
+      text-align: center;
+      font-size: 7.6pt;
+      font-weight: var(--weight-heading);
+      margin-bottom: 0.9mm;
+      line-height: 1.3;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    /* کادر بیرونی یکپارچه ۳ ستونی (جمع عرض: 30 + 1 + 55 + 1 + 51 = 138mm) */
+    .sheet-frame {
+      flex: 1;
+      border: 1.2px solid var(--border-color);
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.2mm 0.4mm;
+      font-size: 6.2pt;
+      line-height: 1.18;
+      overflow: hidden;
+      word-wrap: break-word;
+    }
+
+    th {
+      font-weight: var(--weight-heading);
+    }
+
+    /* فاصله باریک بین ستون‌ها */
+    .col-gap {
+      width: 1mm;
+      flex-shrink: 0;
+      background: #ffffff;
+    }
+
+    /* ۱. ستون سمت راست (30mm): عکس پرسونلی + مشخصات هویتی هم‌ارتفاع با ردیف دروس + فضای خالی */
+    .identity-pane {
+      width: 30mm;
+      flex-shrink: 0;
+      border-left: 0.9px solid var(--border-color);
+      display: grid;
+      grid-template-rows: repeat(29, minmax(0, 1fr));
+      height: 100%;
+    }
+
+    .id-cell {
+      border-bottom: 0.75px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 0.8mm;
+      overflow: hidden;
+      line-height: 1.15;
+    }
+
+    /* قاب اول: نگهدارنده عکس پرسونلی استاندارد مدارس (نسبت ۲:۳) */
+    .id-photo-wrap {
+      grid-row: span 7;
+      border-bottom: 0.75px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.2mm;
+    }
+
+    .photo-slot { width: 27.5mm; aspect-ratio: 3 / 4; position: relative; }
+    .photo-holder {
+      position: absolute;
+      inset-block: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 100%;
+      aspect-ratio: 2 / 3;
+      border: 0.75px dashed #4b5563;
+      background-color: #f9fafb;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1mm;
+    }
+
+    .photo-holder img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      position: absolute;
+      inset: 0;
+      display: block;
+    }
+
+    .photo-holder img[hidden] { display: none; }
+
+    .photo-placeholder-icon {
+      width: 9mm;
+      height: 9mm;
+      color: #6b7280;
+    }
+
+    .photo-placeholder-text {
+      font-size: 5.7pt;
+      font-weight: var(--weight-label);
+      color: #4b5563;
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .id-label {
+      grid-row: span 1;
+      font-size: 6.2pt;
+      font-weight: var(--weight-heading);
+    }
+
+    .id-value {
+      grid-row: span 1;
+      font-size: 6.4pt;
+      font-weight: var(--weight-label);
+    }
+
+    .id-label.en {
+      font-family: Arial, Tahoma, sans-serif;
+      font-size: 5.8pt;
+    }
+
+    .id-value.en {
+      font-family: Arial, Tahoma, sans-serif;
+      font-size: 6.1pt;
+      overflow-wrap: anywhere;
+    }
+
+    .id-value.tazkira {
+      font-family: 'Vazirmatn', Arial, monospace;
+      font-size: 6.2pt;
+      font-weight: var(--weight-label);
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .id-empty-space {
+      grid-row: span 8;
+    }
+
+    /* ۲. ستون وسط (55mm): مضامین و نمرات با تقسیم عرض استاندارد بر اساس نیاز هر ستون */
+    .grades-pane {
+      width: 55mm;
+      flex-shrink: 0;
+      border-right: 0.9px solid var(--border-color);
+      border-left: 0.9px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .grades-table {
+      height: 100%;
+    }
+
+    .sheet-frame .grades-pane {
+      container-type: size;
+    }
+
+    .sheet-frame .grades-table tr {
+      height: calc(100cqh / 29);
+    }
+
+    .grades-table th,
+    .grades-table td {
+      font-size: 6.35pt;
+      padding: 0 0.5mm;
+      line-height: 1.1;
+    }
+
+    .grades-table thead th {
+      border-top: none;
+      font-size: 6.25pt;
+      white-space: nowrap;
+    }
+
+    .grades-table tfoot tr:last-child > * {
+      border-bottom: none;
+    }
+
+    .grades-table th:first-child,
+    .grades-table td:first-child {
+      border-right: none;
+      font-weight: var(--weight-label);
+    }
+
+    .grades-table th:last-child,
+    .grades-table td:last-child {
+      border-left: none;
+    }
+
+    .grades-table .summary-val {
+      font-weight: var(--weight-heading);
+      font-size: 6.55pt;
+    }
+
+    /* ۳. ستون سمت چپ (51mm): ضوابط، اوسط نمرات و بخش استاندارد امضاها */
+    .info-pane {
+      flex: 1;
+      min-width: 0;
+      border-right: 0.9px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .left-subtable th:first-child,
+    .left-subtable td:first-child {
+      border-right: none;
+    }
+
+    .left-subtable th:last-child,
+    .left-subtable td:last-child {
+      border-left: none;
+    }
+
+    /* بخش ضوابط (51mm کل: 15 + 12.5 + 11.5 + 12) */
+    .attendance-table thead th {
+      border-top: none;
+    }
+
+    .attendance-table th,
+    .attendance-table td {
+      height: 4.9mm;
+      font-size: 5.85pt;
+      padding: 0.15mm 0.25mm;
+    }
+
+    .attendance-table th {
+      white-space: nowrap;
+    }
+
+    /* بخش جداول اوسط نمرات (51mm کل: 34 + 9.5 + 7.5) */
+    .scale-table th,
+    .scale-table td {
+      font-size: 5.65pt;
+      height: 4.8mm;
+      padding: 0.15mm 0.25mm;
+    }
+
+    .scale-table tr:first-child th:first-child {
+      white-space: nowrap;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 0.8fr 1.5fr;
+      align-items: center;
+      width: 100%;
+      padding: 0 0.6mm;
+      font-weight: var(--weight-body);
+    }
+
+    .rule-desc {
+      font-size: 5.05pt !important;
+      line-height: 1.26 !important;
+      padding: 0.6mm 0.55mm !important;
+      height: auto !important;
+      font-weight: var(--weight-body);
+    }
+
+    .bold-cell {
+      font-weight: var(--weight-heading);
+    }
+
+    /* ۴. بخش استاندارد امضاها: فضای امضا در بالا، خط امضا و عنوان در پایین هر خانه */
+    .sig-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sig-header {
+      height: 5.2mm;
+      border-bottom: 0.75px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6.2pt;
+      font-weight: var(--weight-heading);
+      flex-shrink: 0;
+    }
+
+    .sig-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 3mm 4mm;
+      padding: 2mm 3mm 3mm;
+    }
+
+    .sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 0.5mm;
+    }
+
+    .sig-line {
+      width: 82%;
+      border-bottom: 0.65px dotted #6b7280;
+      margin-bottom: 1.2mm;
+    }
+
+    .sig-title {
+      font-size: 6.1pt;
+      font-weight: var(--weight-heading);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    /* تنظیمات دقیق چاپ A5 */
+    .a5-page[hidden] { display: none; }
+    .grades-table td:first-child { overflow-wrap: anywhere; }
+    .preview-note { margin-inline: 0.5rem; }
+    .extra-page .grades-pane { width: 100%; border: 0; }
+    .extra-page .grades-table { height: auto; }
+    .extra-page .grades-table td { height: 5mm; }
+
+    @page {
+      size: A5 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a5-width);
+        height: var(--a5-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .extra-page { break-before: page; }
+
+      .a5-page {
+        width: var(--a5-width);
+        height: var(--a5-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- نوار کنترل (در چاپ نمایش داده نمی‌شود) -->
+  <div class="toolbar no-print">
+    <div class="toolbar-actions">
+      <button type="button" class="btn-print" id="printButton" disabled>چاپ برگه (A5)</button>
+    </div>
+    <span class="preview-note">پیش‌نمایش اطلاع‌نامه</span>
+    <span id="overflowStatus" role="status" class="status-badge">در حال بررسی ابعاد A5...</span>
+  </div>
+
+  <!-- صفحه A5 -->
+  <div class="a5-page" id="a5Page" hidden>
+
+    <!-- سربرگ بالای برگه -->
+    <header class="doc-header">
+      <!-- نشان سمت راست: امارت اسلامی -->
+      <div class="emblem">
+        <img
+          src="Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+          alt="نشان امارت اسلامی افغانستان"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+
+      <div class="header-lines">
+        <div>امارت اسلامی افغانستان</div>
+        <div>وزارت معارف</div>
+        <div id="headerProvince"></div>
+        <div id="headerEducationOffice"></div>
+        <div id="headerSchoolName"></div>
+      </div>
+
+      <!-- نشان سمت چپ: وزارت معارف -->
+      <div class="emblem">
+        <img
+          src="MinistryOfEducation-Logo.svg"
+          alt="نشان وزارت معارف"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+    </header>
+
+    <div class="doc-title" id="transcriptTitle">پیش‌نمایش اطلاع‌نامه</div>
+
+    <!-- کادر اصلی ۳ ستونی -->
+    <main class="sheet-frame">
+
+      <!-- ستون اول (راست - 30mm): قاب عکس پرسونلی + مشخصات هویتی هم‌ردیف با دروس + فضای خالی -->
+      <div class="identity-pane">
+
+        <!-- قاب اول: نگهدارنده عکس پرسونلی با نسبت ۲:۳ -->
+        <div class="id-photo-wrap">
+          <div class="photo-slot"><div class="photo-holder">
+            <img id="studentPhoto" alt="عکس شاگرد" hidden />
+            <svg class="photo-placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+            </svg>
+            <div class="photo-placeholder-text">
+              عکس پرسونلی<br />نسبت ۲:۳
+            </div></div>
+          </div>
+        </div>
+
+        <!-- مشخصات فارسی (هر سلول هم‌اندازه سلول درس) -->
+        <div class="id-cell id-label">نام</div>
+        <div class="id-cell id-value" data-student="first_name"></div>
+        <div class="id-cell id-label">نام پدر</div>
+        <div class="id-cell id-value" data-student="father_name"></div>
+        <div class="id-cell id-label">نام پدر کلان</div>
+        <div class="id-cell id-value" data-student="grandfather_name"></div>
+
+        <!-- مشخصات انگلیسی -->
+        <div class="id-cell id-label en" dir="ltr">Name</div>
+        <div class="id-cell id-value en" dir="ltr" data-student="first_name_en"></div>
+        <div class="id-cell id-label en" dir="ltr">Father's Name</div>
+        <div class="id-cell id-value en" dir="ltr" data-student="father_name_en"></div>
+        <div class="id-cell id-label en" dir="ltr">Grandfather's Name</div>
+        <div class="id-cell id-value en" dir="ltr" data-student="grandfather_name_en"></div>
+
+        <!-- شماره تذکره -->
+        <div class="id-cell id-label">شماره تذکره</div>
+        <div class="id-cell id-value tazkira" dir="ltr" data-student="national_id"></div>
+
+        <!-- فضای خالی باقی‌مانده ستون اول -->
+        <div class="id-empty-space"></div>
+      </div>
+
+      <div class="col-gap"></div>
+
+      <!-- ستون دوم (وسط - 55mm): مضامین و نمرات با عرض‌های متناسب با نیاز هر ستون -->
+      <div class="grades-pane">
+        <table class="grades-table">
+          <colgroup>
+            <col style="width: 25.5mm;" />
+            <col style="width: 11mm;" />
+            <col style="width: 9mm;" />
+            <col style="width: 9.5mm;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>مضامین</th>
+              <th>۴/۵ ماهه</th>
+              <th>سالانه</th>
+              <th>مجموعه</th>
+            </tr>
+          </thead>
+          <tbody id="subjectRows"></tbody>
+          <tfoot id="summaryRows"></tfoot>
+        </table>
+      </div>
+
+      <div class="col-gap"></div>
+
+      <!-- ستون سوم (چپ - 51mm): ضوابط، اوسط نمرات و بخش استاندارد امضاها -->
+      <div class="info-pane">
+
+        <!-- ۱. ضوابط حاضری -->
+        <table class="left-subtable attendance-table">
+          <colgroup>
+            <col style="width: 15mm;" />
+            <col style="width: 12.5mm;" />
+            <col style="width: 11.5mm;" />
+            <col style="width: 12mm;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>ضوابط</th>
+              <th>۴/۵ ماهه</th>
+              <th>سالانه</th>
+              <th>مجموعه</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceRows"></tbody>
+        </table>
+
+        <!-- ۲. اوسط نمرات امتحان چهار و نیم ماهه -->
+        <table class="left-subtable scale-table">
+          <colgroup>
+            <col style="width: 34mm;" />
+            <col style="width: 9.5mm;" />
+            <col style="width: 7.5mm;" />
+          </colgroup>
+          <tr>
+            <th>اوسط نمرات امتحان چهار و نیم ماهه</th>
+            <th>نتیجه</th>
+            <th>درجه</th>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۳۶</span><span>تا</span><span>۴۰</span></div></td>
+            <td rowspan="4" class="bold-cell">موفق</td>
+            <td class="bold-cell">الف</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۳۰</span><span>تا</span><span>۳۵.۹۹</span></div></td>
+            <td class="bold-cell">ب</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۲۴</span><span>تا</span><span>۲۹.۹۹</span></div></td>
+            <td class="bold-cell">ج</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۲۰</span><span>تا</span><span>۲۳.۹۹</span></div></td>
+            <td class="bold-cell">د</td>
+          </tr>
+          <tr>
+            <td class="rule-desc">
+              دانش‌آموزیکه اوسط نمرات او از ۰ تا ۱۹.۹۹ و یا حداقل در یک مضمون کمتر از ۱۶ اخذ نمود.
+            </td>
+            <td class="bold-cell">تلاش<br />بیشتر</td>
+            <td class="bold-cell">هـ</td>
+          </tr>
+        </table>
+
+        <!-- ۳. اوسط نمرات امتحان سالانه -->
+        <table class="left-subtable scale-table">
+          <colgroup>
+            <col style="width: 34mm;" />
+            <col style="width: 9.5mm;" />
+            <col style="width: 7.5mm;" />
+          </colgroup>
+          <tr>
+            <th>اوسط نمرات امتحان سالانه</th>
+            <th>نتیجه</th>
+            <th>درجه</th>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۹۰</span><span>تا</span><span>۱۰۰</span></div></td>
+            <td rowspan="4" class="bold-cell">ارتقای<br />صنف</td>
+            <td class="bold-cell">الف</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۷۵</span><span>تا</span><span>۸۹.۹۹</span></div></td>
+            <td class="bold-cell">ب</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۶۰</span><span>تا</span><span>۷۴.۹۹</span></div></td>
+            <td class="bold-cell">ج</td>
+          </tr>
+          <tr>
+            <td><div class="range-row"><span>از</span><span>۵۰</span><span>تا</span><span>۵۹.۹۹</span></div></td>
+            <td class="bold-cell">د</td>
+          </tr>
+          <tr>
+            <td class="rule-desc">
+              آنکه اوسط نمرات او مساوی و بالاتر از ۵۰ باشد و در ۱ الی ۳ مضمون نمره کمتر از ۴۰ اخذ نمود.
+            </td>
+            <td class="bold-cell">مشروط</td>
+            <td rowspan="2" class="bold-cell">هـ</td>
+          </tr>
+          <tr>
+            <td class="rule-desc">
+              آنکه اوسط نمرات او از ۰ تا ۴۹.۹۹ و یا در بیشتر از ۳ مضمون کمتر از ۴۰ نمره اخذ نموده باشد.
+            </td>
+            <td class="bold-cell">تکرار<br />صنف</td>
+          </tr>
+        </table>
+
+        <!-- ۴. امضاها (جای امضا در بالای خط‌چین و عنوان در پایین هر خانه) -->
+        <div class="sig-box">
+          <div class="sig-header">امتحان چهار و نیم ماه</div>
+          <div class="sig-grid">
+            <div class="sig-item">
+              <div class="sig-line"></div>
+              <span class="sig-title">نگران صنف</span>
+            </div>
+            <div class="sig-item">
+              <div class="sig-line"></div>
+              <span class="sig-title">معاون تدریسی</span>
+            </div>
+            <div class="sig-item">
+              <div class="sig-line"></div>
+              <span class="sig-title">مدیر مکتب</span>
+            </div>
+            <div class="sig-item">
+              <div class="sig-line"></div>
+              <span class="sig-title">امضاء ولی شاگرد</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="preview.js" defer></script>
+</body>
+</html>

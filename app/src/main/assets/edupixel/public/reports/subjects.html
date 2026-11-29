@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa-AF" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>فهرست نتایج مضمون‌وار</title>
+  <style>
+    @font-face { font-family: Vazirmatn; src: url('/transcript/Vazirmatn.ttf'); font-weight: 100 900; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e5e7eb; color: #111827; font-family: Vazirmatn, sans-serif; }
+    .toolbar { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: white; font-size: 13px; }
+    button { font: inherit; color: white; background: #1d4ed8; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    button:disabled { opacity: .55; }
+    .error { color: #b91c1c; }
+    .report-page { width: 297mm; height: 210mm; margin: 10px auto; padding: 4mm 5mm; background: white; overflow: hidden; font-size: 7pt; }
+    .header { display: flex; align-items: center; justify-content: space-between; text-align: center; line-height: 1.4; margin-bottom: 1mm; }
+    .header img { width: 17.5mm; height: 15mm; object-fit: contain; flex: none; }
+    .header h1 { font-size: 9pt; margin: 0; }
+    .meta, .stats { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1mm 3mm; }
+    .meta { font-weight: 700; margin-bottom: 1mm; }
+    .stats { border: 1px solid #111; border-bottom: 0; padding: .7mm 1mm; }
+    .stats strong { margin-inline-start: 1mm; }
+    table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+    th, td { border: .7px solid #111; text-align: center; padding: .15mm .3mm; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    th { font-weight: 700; background: #f3f4f6; }
+    td { height: 4.15mm; line-height: 1; }
+    .v-text { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; line-height: 1; white-space: normal; max-height: 14mm; }
+    .doc-footer { display: flex; justify-content: space-around; padding-top: 4mm; }
+    .doc-footer span { width: 25%; text-align: center; border-top: .7px dotted #6b7280; padding-top: 1mm; }
+    @page { size: A4 landscape; margin: 0; }
+    @media print {
+      body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .toolbar { display: none; }
+      .report-page { margin: 0; break-inside: avoid; }
+      .report-page + .report-page { break-before: page; }
+    }
+  </style>
+</head>
+<body data-report="subjects">
+  <div class="toolbar">
+    <button id="printReport" disabled>چاپ فهرست (A4 افقی)</button>
+    <span id="overflowStatus" role="status">در حال دریافت گزارش…</span>
+  </div>
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+    <section class="report-page">
+      <header class="header">
+        <img src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg" alt="نشان امارت اسلامی افغانستان">
+        <div>
+          <div>وزارت معارف</div>
+          <div data-province></div>
+          <div data-office></div>
+          <div data-school></div>
+          <h1>فهرست نتایج مضمون‌وار</h1>
+        </div>
+        <img src="/transcript/MinistryOfEducation-Logo.svg" alt="نشان وزارت معارف">
+      </header>
+      <div class="meta"><span data-class></span><span data-period></span><span data-year></span></div>
+      <div class="stats" data-stats></div>
+      <table><colgroup></colgroup><thead></thead><tbody></tbody></table>
+      <footer class="doc-footer"><span>تائیدی آمر لیسه</span><span>عضو علمی و انکشاف مسلکی</span><span>تائیدی آمریت معارف حوزه/ ولسوالی</span></footer>
+    </section>
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

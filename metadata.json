@@ -1,0 +1,6 @@
+{
+  "name": "EduPixel",
+  "description": "Android host for the EduPixel school workspace and embedded GraalVM Native Image server.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

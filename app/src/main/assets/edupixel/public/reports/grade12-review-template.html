@@ -1,0 +1,506 @@
+<style>
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 4mm 6mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.8mm;
+      overflow: hidden;
+    }
+
+    /* باکس هر نظریه */
+    .opinion-box {
+      border: 1.2px solid var(--border-color);
+      padding: 1.5mm 2.8mm;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1mm;
+      background: #ffffff;
+    }
+
+    .opinion-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3mm;
+      font-size: 7.3pt;
+      font-weight: 700;
+    }
+
+    .badge-title {
+      background-color: #e5e7eb;
+      border: 0.8px solid var(--border-color);
+      padding: 0.4mm 2.5mm;
+      font-size: 7pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .head-meta {
+      display: flex;
+      align-items: center;
+      gap: 4mm;
+      flex: 1;
+      justify-content: space-between;
+      font-size: 7.2pt;
+    }
+
+    .val-pill {
+      background-color: #f3f4f6;
+      border-bottom: 0.8px solid var(--border-color);
+      padding: 0.1mm 2mm;
+      font-weight: 700;
+      display: inline-block;
+      min-width: 12mm;
+      text-align: center;
+    }
+
+    .opinion-text {
+      font-size: 6.9pt;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+
+    .blank-slot {
+      display: inline-block;
+      border-bottom: 0.8px solid var(--border-color);
+      min-width: 18mm;
+      text-align: center;
+      margin: 0 0.8mm;
+    }
+
+    /* جدول کوچک احصائیه درون هر بخش */
+    .stats-grid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 6.8pt;
+    }
+
+    .stats-grid td {
+      border: 0.75px solid var(--border-color);
+      padding: 0.45mm 1.2mm;
+      text-align: center;
+      vertical-align: middle;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .stats-grid td.lbl {
+      font-weight: 700;
+      background: #fafafa;
+    }
+
+    .stats-grid td.num {
+      font-weight: 700;
+      background: #e5e7eb;
+    }
+
+    .stats-grid td.plain-note {
+      border: none;
+      text-align: right;
+      padding-right: 2mm;
+      font-weight: 600;
+    }
+
+    /* ردیف امضاها */
+    .sig-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-around;
+      padding-top: 1mm;
+      min-height: 7.5mm;
+      font-size: 7pt;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5mm;
+    }
+
+    .sig-name {
+      font-weight: 500;
+      font-size: 6.8pt;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  
+@font-face{font-family:Vazirmatn;src:url(/transcript/Vazirmatn.ttf);font-weight:100 900;}
+</style><template><div class="a4-landscape">
+
+    <!-- ۱. نظر نگران -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر نگران:</span>
+        <div class="head-meta">
+          <span>تمام معلومات مندرج جدول نتایج صنف: <span class="val-pill">دوازدهم ۱</span></span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سال تعلیمی: <span class="val-pill" dir="ltr">۱۴۰۴ - ۱۴۴۷</span></span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        به رویت شقه‌ها، کتاب اساس، جداول نتایج صنوف دهم، یازدهم و اسناد لازم با درک و مسؤولیت حال و آینده ترتیب گردیده است، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 18%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">مشروط:</td><td class="num"></td>
+          <td class="lbl">معذرتی:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="plain-note">نگران: <strong>عزت الله عابد</strong></td>
+        </tr>
+        <tr>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl" colspan="3">تعداد شاگردان از شماره ۱ الی:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note">صحت است.</td>
+        </tr>
+      </table>
+    </section>
+
+    <!-- ۲. نظر هیئت سه نفری نهاد تعلیمی -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر هیئت سه نفری نهاد تعلیمی:</span>
+        <div class="head-meta">
+          <span>جدول نتایج صنف: <span class="val-pill">دوازدهم ۱</span></span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سال تعلیمی: <span class="val-pill" dir="ltr">۱۴۰۴ - ۱۴۴۷</span></span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        با شقه‌ها، جداول نتایج صنوف دهم، یازدهم و اسناد لازم با درک مسؤولیت حال و آینده تدقیق و تطبیق گردید، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 18%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">مشروط:</td><td class="num"></td>
+          <td class="lbl">معذرتی:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="plain-note">صحت است.</td>
+        </tr>
+        <tr>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl" colspan="3">تعداد شاگردان از شماره ۱ الی:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note">تائیدی مدیر/ آمر نهاد تعلیمی: <strong>محمد نبی نادری</strong></td>
+        </tr>
+      </table>
+      <div class="sig-row">
+        <div class="sig-item"><span>هیئت ۱:</span><span class="sig-name">نورمحمد توتاخیل</span></div>
+        <div class="sig-item"><span>هیئت ۲:</span><span class="sig-name">سید همایون اشرفی</span></div>
+        <div class="sig-item"><span>هیئت ۳:</span><span class="sig-name">سید ماهر ساحل</span></div>
+        <div class="sig-item"><span>سرمعلم مربوطه:</span><span class="sig-name">ولی محمد امیری</span></div>
+        <div class="sig-item"><span>مدیر تدریسی مربوطه:</span><span class="sig-name">احمد صافی</span></div>
+      </div>
+    </section>
+
+    <!-- ۳. نظر عضو علمی و انکشاف مسلکی آمریت معارف حوزه/ ولسوالی -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر عضو علمی و انکشاف مسلکی آمریت معارف حوزه/ ولسوالی:</span>
+        <div class="head-meta">
+          <span>جدول نتایج صنف: <span class="val-pill">دوازدهم ۱</span></span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سال تعلیمی: <span class="val-pill" dir="ltr">۱۴۰۴ - ۱۴۴۷</span></span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        که از طرف نهاد تعلیمی متذکره ترتیب گردیده است با اسناد لازم تدقیق و تطبیق شد، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 18%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">مشروط:</td><td class="num"></td>
+          <td class="lbl">معذرتی:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="plain-note">تائید و صحت است.</td>
+        </tr>
+        <tr>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl" colspan="3">تعداد شاگردان از شماره ۱ الی:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note">&nbsp;</td>
+        </tr>
+      </table>
+      <div class="sig-row">
+        <div class="sig-item"><span>نام و امضاء عضو علمی و انکشاف مسلکی</span></div>
+        <div class="sig-item"><span>تائیدی آمریت معارف حوزه دوازدهم</span></div>
+      </div>
+    </section>
+
+    <!-- ۴. نظر عضو مسلکی مدیریت عمومی نتایج و شهادتنامه‌ها -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر عضو مسلکی مدیریت عمومی نتایج و شهادتنامه‌ها:</span>
+        <div class="head-meta">
+          <span>جدول نتایج صنف: <span class="val-pill">دوازدهم ۱</span></span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سال تعلیمی: <span class="val-pill" dir="ltr">۱۴۰۴ - ۱۴۴۷</span></span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        با جداول نتایج صنوف دهم، یازدهم و اسناد لازم تدقیق و تطبیق شد، بدون نواقص ترتیب گردیده است، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 18%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">مشروط:</td><td class="num"></td>
+          <td class="lbl">معذرتی:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="plain-note">تائید و صحت است.</td>
+        </tr>
+        <tr>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl" colspan="3">تعداد شاگردان از شماره ۱ الی:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note">&nbsp;</td>
+        </tr>
+      </table>
+      <div class="sig-row">
+        <div class="sig-item"><span>نام و امضاء عضو مسلکی نتایج</span></div>
+        <div class="sig-item"><span>امضاء مدیر عمومی نتایج و شهادتنامه‌ها</span></div>
+      </div>
+    </section>
+
+    <!-- ۵. نظر آمریت تضمین کیفیت -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر آمریت تضمین کیفیت:</span>
+        <div class="head-meta">
+          <span>جدول نتایج صنف: <span class="val-pill">دوازدهم ۱</span></span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سال تعلیمی: <span class="val-pill" dir="ltr">۱۴۰۴ - ۱۴۴۷</span></span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        که توسط مدیریت عمومی نتایج و شهادتنامه‌ها تدقیق و تطبیق گردیده است، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 18%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">مشروط:</td><td class="num"></td>
+          <td class="lbl">معذرتی:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="plain-note">بدون نواقص می‌باشد، تائید و صحت است.</td>
+        </tr>
+        <tr>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl" colspan="3">تعداد شاگردان از شماره ۱ الی:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note">&nbsp;</td>
+        </tr>
+      </table>
+      <div class="sig-row">
+        <div class="sig-item"><span>مهر و امضاء آمر تضمین کیفیت</span></div>
+        <div class="sig-item"><span>تائیدی ریاست معارف شهر کابل</span></div>
+      </div>
+    </section>
+
+    <!-- ۶. نظر کارشناس تطبیق نتایج تعلیمی ریاست نتایج و شهادتنامه‌ها -->
+    <section class="opinion-box">
+      <div class="opinion-head">
+        <span class="badge-title">نظر کارشناس تطبیق نتایج تعلیمی ریاست نتایج و شهادتنامه‌ها:</span>
+        <div class="head-meta">
+          <span>ذریعه مکتوب شماره (<span class="blank-slot" style="min-width:12mm;">&nbsp;</span>) مؤرخ <span dir="ltr">&nbsp;&nbsp;/&nbsp;&nbsp;/&nbsp;&nbsp;</span></span>
+          <span>ریاست معارف شهر کابل</span>
+          <span>لیسه عالی گل پاچا الفت</span>
+          <span>سه نقل جدول نتایج صنف دوازدهم ۱</span>
+        </div>
+      </div>
+      <div class="opinion-text">
+        با یکدیگر تدقیق و تطبیق شد، شرح احصائیه آن قرار ذیل می‌باشد:
+      </div>
+      <table class="stats-grid">
+        <colgroup>
+          <col style="width: 9%;" /><col style="width: 11%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 10%;" /><col style="width: 5%;" />
+          <col style="width: 7%;" /><col style="width: 5%;" />
+          <col style="width: 9%;" /><col style="width: 5%;" />
+          <col style="width: 8%;" /><col style="width: 5%;" />
+          <col style="width: 7%;" /><col style="width: 5%;" />
+        </colgroup>
+        <tr>
+          <td class="lbl">سال تعلیمی:</td><td class="num" dir="ltr"></td>
+          <td class="lbl">تعداد داخله:</td><td class="num"></td>
+          <td class="lbl">شامل امتحان:</td><td class="num"></td>
+          <td class="lbl">فارغ:</td><td class="num"></td>
+          <td class="lbl">تکرار صنف:</td><td class="num"></td>
+          <td class="lbl">محروم:</td><td class="num"></td>
+          <td class="lbl">تعلیق:</td><td class="num"></td>
+        </tr>
+        <tr>
+          <td class="lbl" colspan="2">صفحات فهرست:</td><td class="num"></td>
+          <td class="lbl" colspan="2">صفحات جدول:</td><td class="num"></td>
+          <td class="plain-note" colspan="8">تائید و صحت است.</td>
+        </tr>
+      </table>
+      <div class="sig-row">
+        <div class="sig-item"><span>نام و امضاء کارشناس تطبیق نتایج تعلیمی</span></div>
+        <div class="sig-item"><span>تائیدی ریاست نتایج و شهادتنامه‌ها</span></div>
+      </div>
+    </section>
+
+  </div>
+
+</template>

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فهرست شاگردان به تفکیک نتیجه</title>
+  <style>
+    @font-face { font-family: Vazirmatn; src: url('/transcript/Vazirmatn.ttf'); font-weight: 100 900; }
+
+    :root {
+      --a4-width: 210mm;
+      --a4-height: 297mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* برگه دقیق A4 عمودی */
+    .a4-page {
+      width: var(--a4-width);
+      height: var(--a4-height);
+      margin: 0 auto 16px;
+      padding: 4.5mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      page-break-after: always;
+    }
+
+    .a4-page:last-of-type {
+      page-break-after: avoid;
+    }
+
+    /* سربرگ همراه با لوگوها و جدول شمارش */
+    .doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      margin-bottom: 1mm;
+      flex-shrink: 0;
+    }
+
+    .header-logos-title {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3mm;
+      padding: 0 4mm;
+    }
+
+    /* کادر لوگوها با ارتفاع یکسان */
+    .emblem {
+      --emblem-height: 13.5mm;
+      width: calc(var(--emblem-height) * 7 / 6);
+      height: var(--emblem-height);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .header-center {
+      flex: 1;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .header-ministry {
+      font-size: 6.7pt;
+      font-weight: 700;
+    }
+
+    .header-list-title {
+      font-size: 8.6pt;
+      font-weight: 700;
+      margin-top: 0.4mm;
+    }
+
+    /* باکس کوچک تعداد در سمت چپ سربرگ */
+    .count-box {
+      width: 44mm;
+      border-collapse: collapse;
+      table-layout: fixed;
+      flex-shrink: 0;
+    }
+
+    .count-box td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.5mm 1mm;
+      font-size: 6.6pt;
+      font-weight: 700;
+      height: 5.2mm;
+      white-space: nowrap;
+    }
+
+    .count-val {
+      width: 14mm;
+      text-decoration: underline;
+    }
+
+    /* ردیف مشخصات بالای جدول (بدون پرانتز) */
+    .meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5mm 1.5mm 0.8mm;
+      font-size: 7pt;
+      font-weight: 700;
+      flex-shrink: 0;
+      gap: 3mm;
+    }
+
+    /* جدول اصلی ۸ ستونی */
+    .list-wrap {
+      flex: 1;
+      border: 1.2px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .list-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .list-table th,
+    .list-table td {
+      border: 0.75px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.08mm 0.5mm;
+      font-size: 6.05pt;
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .list-table th {
+      font-weight: 700;
+    }
+
+    /* حذف لبه‌های بیرونی درون کادر اصلی */
+    .list-table thead tr:first-child th {
+      border-top: none;
+    }
+
+    .list-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .list-table tr th:first-child,
+    .list-table tr td:first-child {
+      border-right: none;
+    }
+
+    .list-table tr th:last-child,
+    .list-table tr td:last-child {
+      border-left: none;
+    }
+
+    /* هدر جدول */
+    .list-table thead tr:first-child th {
+      height: 4.5mm;
+      font-size: 6.4pt;
+    }
+
+    .list-table thead tr:nth-child(2) th {
+      height: 4.7mm;
+      font-size: 6.3pt;
+    }
+
+    .v-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.05;
+    }
+
+    /* ۵۱ ردیف هم‌ارتفاع درون صفحه A4 عمودی */
+    .list-table tbody tr {
+      height: 4.7mm;
+    }
+
+    .list-table tbody td {
+      font-weight: 500;
+    }
+
+    .td-num,
+    .td-asas {
+      font-weight: 600 !important;
+    }
+
+    .td-name {
+      font-weight: 600 !important;
+    }
+
+    .td-tazkira {
+      font-family: 'Vazirmatn', Arial, monospace;
+      font-size: 5.85pt !important;
+      letter-spacing: 0.15px;
+    }
+
+    /* پاورقی پایین صفحه */
+    .doc-footer {
+      flex-shrink: 0;
+      padding-top: 1.8mm;
+      text-align: center;
+      font-size: 6.8pt;
+      font-weight: 600;
+    }
+
+    /* تنظیمات دقیق چاپ A4 عمودی */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-width);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-page {
+        width: var(--a4-width);
+        height: var(--a4-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body data-report="result-lists">
+  <div class="toolbar no-print">
+    <button type="button" class="btn-print" id="printReport" disabled>چاپ فهرست‌ها (A4 عمودی)</button>
+    <span id="overflowStatus" class="status-badge" role="status">در حال دریافت گزارش…</span>
+  </div>
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+    <section class="a4-page report-page">
+      <header class="doc-header">
+        <div class="header-logos-title">
+          <div class="emblem">
+            <img src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg" alt="نشان امارت اسلامی افغانستان">
+          </div>
+          <div class="header-center">
+            <div class="header-ministry">امارت اسلامی افغانستان — وزارت معارف</div>
+            <div class="header-ministry"><span data-province></span> — <span data-office></span></div>
+            <h1 class="header-list-title" data-list-title></h1>
+          </div>
+          <div class="emblem">
+            <img src="/transcript/MinistryOfEducation-Logo.svg" alt="نشان وزارت معارف">
+          </div>
+        </div>
+        <table class="count-box" aria-label="شمار شاگردان"><tbody data-counts></tbody></table>
+      </header>
+      <div class="meta-bar">
+        <span data-class></span>
+        <span>مکتب: <span data-school></span></span>
+        <span data-year></span>
+        <span data-period></span>
+      </div>
+      <main class="list-wrap">
+        <table class="list-table">
+          <colgroup>
+            <col style="width: 7mm;" />   <!-- شماره -->
+            <col style="width: 27mm;" />  <!-- نام / اسم -->
+            <col style="width: 26mm;" />  <!-- ولد -->
+            <col style="width: 26mm;" />  <!-- ولدیت -->
+            <col style="width: 18mm;" />  <!-- نمبر اساس -->
+            <col style="width: 36mm;" />  <!-- نمبر تذکره -->
+            <col style="width: 22mm;" />  <!-- نتیجه -->
+            <col style="width: 38mm;" />  <!-- ملاحظات -->
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2"><span class="v-text">شماره</span></th>
+              <th colspan="3">شهرت</th>
+              <th rowspan="2">نمبر اساس</th>
+              <th rowspan="2">نمبر تذکره</th>
+              <th rowspan="2">نتیجه</th>
+              <th rowspan="2">ملاحظات</th>
+            </tr>
+            <tr>
+              <th>نام</th>
+              <th>ولد</th>
+              <th>ولدیت</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </main>
+      <footer class="doc-footer" data-list-footer></footer>
+    </section>
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

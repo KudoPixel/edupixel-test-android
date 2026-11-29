@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">EduPixel</string>
+    <string name="status_starting_title">در حال راه‌اندازی EduPixel</string>
+    <string name="status_preparing_assets">در حال آماده‌سازی فایل‌های وب…</string>
+    <string name="status_starting_server">در حال اجرای سرور محلی…</string>
+    <string name="status_replacing_database">در حال توقف سرور و جایگزینی دیتابیس…</string>
+    <string name="error_startup_title">خطا در اجرای EduPixel</string>
+    <string name="error_generic_message">راه‌اندازی سرور با خطا مواجه شد.</string>
+    <string name="action_retry">تلاش مجدد</string>
+    <string name="action_reload">بارگذاری مجدد</string>
+    <string name="action_restart_server">راه‌اندازی مجدد سرور</string>
+    <string name="action_replace_database">جایگزینی دیتابیس</string>
+    <string name="label_ip">آی‌پی</string>
+    <string name="label_port">پورت</string>
+    <string name="cd_more_options">گزینه‌های بیشتر</string>
+    <string name="msg_database_replaced">دیتابیس با موفقیت جایگزین شد و سرور مجدداً اجرا گردید.</string>
+</resources>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>خلاصه آماری نتایج همه</title>
+  <style>
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 5.5mm 7mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* سرصفحه متقارن */
+    .header-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6mm;
+      padding: 0 14mm 2mm;
+      flex-shrink: 0;
+    }
+
+    .emblem {
+      width: 18mm;
+      height: 18mm;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .header-titles {
+      flex: 1;
+      text-align: center;
+      font-size: 8.8pt;
+      font-weight: 700;
+      line-height: 1.48;
+    }
+
+    /* نوار اطلاعات بالای جدول */
+    .info-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1mm 1.5mm;
+      font-size: 8.2pt;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* جدول احصائیه توحیدی */
+    .consolidated-wrap {
+      border: 1.2px solid var(--border-color);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .consolidated-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .consolidated-table th,
+    .consolidated-table td {
+      border: 0.8px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.5mm 1mm;
+      font-size: 7.8pt;
+      height: 7.8mm;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .consolidated-table th {
+      font-weight: 700;
+      background: #f9fafb;
+      height: 8.5mm;
+    }
+
+    .consolidated-table thead tr:first-child th {
+      border-top: none;
+    }
+
+    .consolidated-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .consolidated-table tr th:first-child,
+    .consolidated-table tr td:first-child {
+      border-right: none;
+    }
+
+    .consolidated-table tr th:last-child,
+    .consolidated-table tr td:last-child {
+      border-left: none;
+    }
+
+    .total-row td {
+      font-weight: 700;
+      background: #fafafa;
+    }
+
+    /* ردیف امضاها همیشه در پایین صفحه منظم قرار می‌گیرد */
+    .doc-footer {
+      margin-top: auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4mm;
+      align-items: end;
+      padding: 0 2mm 2mm;
+      font-size: 7.4pt;
+      font-weight: 700;
+    }
+
+    .footer-sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .footer-sig-line {
+      width: 78%;
+      border-bottom: 0.75px dotted #6b7280;
+      margin-bottom: 1.5mm;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  
+    @font-face { font-family: Vazirmatn; src: url('/transcript/Vazirmatn.ttf') format('truetype'); font-display: swap; }
+    .emblem img { object-fit: contain; }
+    @media print { #reportPages > .report-page + .report-page { break-before: page; page-break-before: always; } }
+
+    .statistics-number { font-weight: 700; }
+    .report-page table td { overflow-wrap: anywhere; }
+</style>
+</head>
+<body data-report="grade12-statistics-all">
+  <div class="toolbar no-print">
+    <button type="button" class="btn-print" id="printReport" disabled>چاپ خلاصه آماری نتایج همه</button>
+    <span id="overflowStatus" class="status-badge">در حال دریافت گزارش…</span>
+  </div>
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+<div class="a4-landscape report-page">
+
+    <!-- سرصفحه -->
+    <header class="header-main">
+      <div class="emblem">
+        <img
+          src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+          alt="نشان امارت اسلامی افغانستان"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+
+      <div class="header-titles">
+        <div>امارت اسلامی افغانستان</div>
+        <div>وزارت معارف</div>
+        <div data-province></div>
+        <div data-office></div>
+        <div data-school></div>
+      </div>
+
+      <div class="emblem">
+        <img
+          src="/transcript/MinistryOfEducation-Logo.svg"
+          alt="نشان وزارت معارف"
+          referrerpolicy="no-referrer"
+        />
+      </div>
+    </header>
+
+    <!-- نوار عنوان جدول -->
+    <div class="info-bar">
+      <span>احصائیه توحیدی جداول نتایج صنف‌های دوازدهم به ترتیب صنوف</span>
+      <span data-year></span>
+    </div>
+
+    <!-- جدول توحیدی -->
+    <main class="consolidated-wrap">
+      <table class="consolidated-table">
+        <colgroup>
+          <col style="width: 5%;" />   <!-- شماره -->
+          <col style="width: 12%;" />  <!-- صنف -->
+          <col style="width: 8%;" />   <!-- تعداد داخله -->
+          <col style="width: 8%;" />   <!-- شامل امتحان -->
+          <col style="width: 7%;" />   <!-- فارغ -->
+          <col style="width: 8%;" />   <!-- تکرار صنف -->
+          <col style="width: 7%;" />   <!-- تعلیق -->
+          <col style="width: 7%;" />   <!-- محروم -->
+          <col style="width: 14%;" />  <!-- نمبر آویز بانک -->
+          <col style="width: 24%;" />  <!-- امضاء نگران -->
+        </colgroup>
+        <thead>
+          <tr>
+            <th>شماره</th>
+            <th>صنف</th>
+            <th>تعداد داخله</th>
+            <th>شامل امتحان</th>
+            <th>فارغ</th>
+            <th>تکرار صنف</th>
+            <th>تعلیق</th>
+            <th>محروم</th>
+            <th>نمبر آویز بانک</th>
+            <th>امضاء نگران</th>
+          </tr>
+        </thead>
+        <tbody data-statistics></tbody>
+      </table>
+    </main>
+
+    <!-- ردیف امضاها در پایین صفحه -->
+    <footer class="doc-footer">
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>امضاء سرمعلم</span><span class="sig-sub" data-head-teacher></span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی و مهر آمر لیسه</span><span class="sig-sub" data-principal></span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی آمریت معارف حوزه/ ولسوالی</span><span class="sig-sub" data-office-name></span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی ریاست معارف</span><span class="sig-sub" data-province-name></span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی ریاست نتایج و شهادتنامه‌ها</span>
+      </div>
+    </footer>
+
+  </div>
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

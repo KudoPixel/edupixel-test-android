@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ورود به EduPixel</title>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    body {
+      min-block-size: 100vh;
+      min-block-size: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 5vw, 32px);
+      background: radial-gradient(ellipse at top right, var(--primary-soft), transparent 60%), var(--bg);
+    }
+    .auth-card {
+      inline-size: min(100%, 25rem);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: clamp(16px, 5vw, 28px);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .auth-heading { display: flex; align-items: center; gap: 10px; margin-block-end: 18px; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    form, label { display: grid; gap: 5px; }
+    form { gap: 12px; }
+    label { color: var(--muted); font-weight: 600; }
+    .input { inline-size: 100%; font-weight: 400; }
+    #feedback { margin: 10px 0 0; color: var(--danger); }
+    #feedback:empty { display: none; }
+    #firstLoginHint { margin: 0; color: var(--muted); }
+  .auth-card { border-radius: 24px; border-block-start: 5px solid var(--primary); }
+    .auth-card .input, .auth-card .btn { min-height:48px; }
+    .auth-heading { padding-block-end:1rem; border-block-end:1px solid var(--border); }
+  @media (min-width:700px) {
+      .auth-card { display:grid; grid-template-columns: 12rem minmax(0,1fr); inline-size:min(100%,43rem); gap:1rem 2rem; }
+      .auth-heading { grid-row:1/4; flex-direction:column; justify-content:center; background:#172d49; color:white; border-radius:16px; padding:1.5rem; margin:0; text-align:center; }
+      .auth-card form,.auth-card #feedback { grid-column:2; }
+    }
+    </style>
+  <script src="/login.js" defer></script>
+</head>
+<body>
+  <main class="auth-card">
+    <header class="auth-heading">
+      <span class="brand-mark"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#school"></use></svg></span>
+      <h1 id="heading">ورود به EduPixel</h1>
+    </header>
+    <form id="loginForm">
+      <label>نام کاربری <input class="input" name="username" autocomplete="username" dir="auto" required></label>
+      <label>رمز عبور <input class="input" name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn btn-primary" type="submit"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#login"></use></svg>ورود</button>
+    </form>
+    <form id="passwordForm" hidden>
+      <p id="firstLoginHint" hidden>برای تکمیل ورود اول، رمز تازهٔ حساب مدیر را تعیین کنید.</p>
+      <label id="currentPasswordLabel">رمز فعلی
+        <input class="input" name="current_password" type="password" autocomplete="current-password" required>
+      </label>
+      <label>رمز تازه (دست‌کم ۱۲ نویسه)
+        <input class="input" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="256" required>
+      </label>
+      <button class="btn btn-primary" type="submit"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#save"></use></svg>ذخیرهٔ رمز و ورود</button>
+      <button class="btn" type="button" id="cancelChange"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#back"></use></svg>بازگشت</button>
+    </form>
+    <p id="feedback" role="alert"></p>
+  </main>
+</body>
+</html>

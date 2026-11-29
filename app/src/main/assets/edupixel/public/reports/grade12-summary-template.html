@@ -1,0 +1,508 @@
+<style>
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 4mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* بخش بالای صفحه */
+    .top-section {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 0;
+      flex-shrink: 0;
+    }
+
+    .top-right-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .header-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      padding: 0 10mm 0.8mm 10mm;
+    }
+
+    /* نگهدارنده ۱:۱ لوگوها با کاور از وسط */
+    .emblem {
+      width: 15mm;
+      height: 15mm;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .header-titles {
+      flex: 1;
+      text-align: center;
+      font-size: 7.6pt;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    /* نوار اطلاعات صنف چسبیده به جدول احصائیه و جدول فهرست */
+    .class-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.2px solid var(--border-color);
+      border-bottom: none;
+      border-left: none;
+      padding: 0.6mm 2.5mm;
+      font-size: 6.9pt;
+      font-weight: 700;
+      height: 5mm;
+      white-space: nowrap;
+    }
+
+    /* جدول خلاصه نتایج بالا سمت چپ */
+    .summary-mini-wrap {
+      width: 72.3mm;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-mini {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.2px solid var(--border-color);
+      border-bottom: none;
+    }
+
+    .summary-mini th,
+    .summary-mini td {
+      border: 0.8px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 5.75pt;
+      padding: 0.2mm 0.5mm;
+      line-height: 1.15;
+      height: 3.7mm;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .summary-mini tr:last-child td {
+      border-bottom: none;
+    }
+
+    .summary-mini th {
+      font-weight: 700;
+    }
+
+    .summary-mini td:nth-child(even) {
+      font-weight: 700;
+    }
+
+    /* جدول فهرست نتایج */
+    .ledger-wrap {
+      border: 1.2px solid var(--border-color);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .ledger-table th,
+    .ledger-table td {
+      border: 0.8px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.1mm 0.8mm;
+      font-size: 6.8pt;
+      line-height: 1.15;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .ledger-table th {
+      font-weight: 700;
+      background: #fafafa;
+    }
+
+    .ledger-table td {
+      font-weight: 500;
+    }
+
+    /* حذف دقیق لبه‌های بیرونی جدول */
+    .ledger-table thead tr:first-child th {
+      border-top: none;
+    }
+
+    .ledger-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ledger-table thead tr:first-child th:first-child,
+    .ledger-table tbody tr td:first-child {
+      border-right: none;
+    }
+
+    .ledger-table thead tr:first-child th:last-child,
+    .ledger-table tbody tr td:last-child {
+      border-left: none;
+    }
+
+    .row-head-1 th {
+      height: 4.4mm;
+      font-size: 6.7pt;
+    }
+
+    .row-head-2 th {
+      height: 4.4mm;
+      font-size: 6.4pt;
+    }
+
+    .ledger-table tbody tr td {
+      height: 5.25mm;
+    }
+
+    .tazkira-cell {
+      font-size: 6.5pt !important;
+      letter-spacing: 0.1px;
+    }
+
+    /* سطر توضیح حقوقی پایین جدول همراه با کپسول مقادیر متغیر */
+    .summary-sentence {
+      padding: 1.6mm 2mm 0.4mm;
+      font-size: 7.2pt;
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .capsule {
+      display: inline-block;
+      background-color: #e5e7eb;
+      border: 0.6px solid #9ca3af;
+      border-radius: 999px;
+      padding: 0.15mm 2.2mm;
+      margin: 0 0.7mm;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    /* پاورقی: ۷ امضا با فاصله کاملاً مساوی از همدیگر */
+    .doc-footer {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 3mm;
+      align-items: end;
+      padding: 0 1mm 2.5mm;
+      font-size: 6.1pt;
+      font-weight: 700;
+    }
+
+    .footer-sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .footer-sig-line {
+      width: 82%;
+      border-bottom: 0.7px dotted #6b7280;
+      margin-bottom: 1.5mm;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  
+@font-face {font-family:Vazirmatn;src:url(/transcript/Vazirmatn.ttf);font-weight:100 900;}
+@media print {.a4-landscape + .a4-landscape {break-before:page;}}
+.photo-cell img {display:block;width:19mm;aspect-ratio:2/3;object-fit:cover;margin:auto;}
+</style>
+<template><div class="a4-landscape">
+
+    
+    <header class="top-section">
+      <div class="top-right-area">
+        <div class="header-main">
+          <div class="emblem">
+            <img
+              src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+              alt="نشان امارت اسلامی افغانستان"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+
+          <div class="header-titles">
+            <div>وزارت معارف</div>
+            <div>ریاست معارف ولایت هرات</div>
+            <div>آمریت معارف شهر</div>
+            <div></div>
+          </div>
+
+          <div class="emblem">
+            <img
+              src="/transcript/MinistryOfEducation-Logo.svg"
+              alt="نشان وزارت معارف"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+
+        <div class="class-bar">
+          <span>فهرست جدول نتایج صنف: دوازدهم ۱</span>
+          <span>سال تعلیمی: <span dir="ltr">۱۴۰۴ هـ ش - ۱۴۴۷ هـ ق</span></span>
+          <span>نگران صنف: محمد سلیم بخشی</span>
+        </div>
+      </div>
+
+      
+      <div class="summary-mini-wrap">
+        <table class="summary-mini">
+          <colgroup>
+            <col style="width: 31%;" />
+            <col style="width: 19%;" />
+            <col style="width: 31%;" />
+            <col style="width: 19%;" />
+          </colgroup>
+          <tr>
+            <th colspan="2">خلص احصایه نتایج امتحان چهارونیم ماهه</th>
+            <th colspan="2">خلص احصایه نتایج امتحان سالانه</th>
+          </tr>
+          <tr><td>تعداد داخله</td><td>۳۰</td><td>تعداد داخله</td><td>۳۱</td></tr>
+          <tr><td>شامل امتحان</td><td>۲۹</td><td>شامل امتحان</td><td>۲۹</td></tr>
+          <tr><td>موفق</td><td>۱۵</td><td>ارتقا صنف</td><td>۲۹</td></tr>
+          <tr><td>تلاش بیشتر</td><td>۱۴</td><td>تکرار صنف</td><td>۰</td></tr>
+          <tr><td>معذرتی</td><td>۰</td><td>مشروط</td><td>۰</td></tr>
+          <tr><td>غایب</td><td>۱</td><td>معذرتی</td><td>۰</td></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>محروم</td><td>۲</td></tr>
+        </table>
+      </div>
+    </header>
+
+    
+    <main class="ledger-wrap">
+      <table class="ledger-table">
+        <colgroup>
+          
+          <col style="width: 11.0mm;" /> 
+          <col style="width: 31.4mm;" /> 
+          <col style="width: 31.5mm;" /> 
+          <col style="width: 31.5mm;" /> 
+          <col style="width: 18.0mm;" /> 
+          <col style="width: 40.0mm;" /> 
+          <col style="width: 35.0mm;" /> 
+          <col style="width: 16.0mm;" /> 
+          
+          <col style="width: 15.5mm;" /> 
+          <col style="width: 17.5mm;" /> 
+          <col style="width: 9.0mm;" />  
+          <col style="width: 15.0mm;" /> 
+          <col style="width: 15.0mm;" /> 
+        </colgroup>
+        <thead>
+          <tr class="row-head-1">
+            <th rowspan="2">شماره</th>
+            <th colspan="3">شهرت</th>
+            <th rowspan="2">نمبر اساس</th>
+            <th rowspan="2">نمبر تذکره</th>
+            <th rowspan="2">سکونت اصلی</th>
+            <th rowspan="2">مجموعه</th>
+            <th rowspan="2">اوسط</th>
+            <th rowspan="2">نتیجه</th>
+            <th rowspan="2">درجه</th>
+            <th rowspan="2">نمرات سه ساله</th>
+            <th rowspan="2">اوسط سه ساله</th>
+          </tr>
+          <tr class="row-head-2">
+            <th>نام</th>
+            <th>نام پدر</th>
+            <th>نام پدر کلان</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><td></td><td></td><td></td><td></td><td></td><td class="tazkira-cell" dir="ltr"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </main>
+
+    
+    <div class="summary-sentence">
+      فهرست جدول صنف: <span class="capsule" data-summary-footer="class"></span> که تعداد داخله آن: <span class="capsule" data-summary-footer="count"></span> تن می‌باشد به تعداد <span class="capsule" data-summary-footer="pages"></span> صفحه ترتیب و تقدیم است، نگران صنف: <span class="capsule" data-summary-footer="teacher"></span>
+    </div>
+
+    
+    <footer class="doc-footer">
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی آمر </span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>آمریت معارف حوزه/ ولسوالی</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>عضو مسلکی نتایج</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائیدی مدیریت نتایج</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>آمر تضمین کیفیت</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائید ریاست معارف</span>
+      </div>
+      <div class="footer-sig-item">
+        <div class="footer-sig-line"></div>
+        <span>تائید ریاست نتایج و شهادتنامه ها</span>
+      </div>
+    </footer>
+
+  </div>
+
+</template>

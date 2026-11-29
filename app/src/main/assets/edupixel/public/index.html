@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سیستم مدیریت نتایج مکتب</title>
+  <link rel="stylesheet" href="/theme.css">
+  <style>
+    h1, h2, h3, p { margin: 0; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: var(--surface-2);
+      color: var(--text);
+      border-inline-end: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 12px;
+      gap: 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 4px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-block-size: 40px;
+      gap: 5px;
+      padding: 6px 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: right;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-btn:hover { background: var(--bg); color: var(--text); }
+    .nav-btn.active { background: var(--primary-soft); color: var(--primary); }
+    .nav-label { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; }
+    .nav-label .ui-icon { inline-size: 18px; block-size: 18px; }
+    .nav-label span { overflow-wrap: anywhere; }
+    .nav-label > svg { flex: none; }
+    .sidebar-account { margin-block-start: auto; padding-block-start: 8px; border-block-start: 1px solid var(--border); }
+
+
+
+    .nav-count {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px clamp(14px, 3vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .topbar-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; flex: none; }
+    .topbar-right { min-width: 0; }
+
+    .page-title { font-size: 1.125rem; font-weight: 750; overflow-wrap: anywhere; }
+
+    .content {
+      inline-size: min(100%, 86rem);
+      margin-inline: auto;
+      padding: clamp(14px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px 8px;
+      color: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .stat-card:hover { border-color: var(--primary); background: var(--surface-2); }
+    .stat-card .ui-icon { color: var(--primary); justify-self: end; }
+    .stat-card .stat-value { grid-column: 1 / -1; }
+    .stat-label { color: var(--muted); font-size: 13px; font-weight: 500; }
+    .stat-value { font-size: 26px; font-weight: 700; color: var(--primary); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-inline-size: 0;
+      overflow: clip;
+    }
+
+    .toolbar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .grade-roster { list-style: none; margin: 0; padding: 0; }
+    .grade-roster li + li { border-top: 1px solid var(--border); }
+    .grade-roster a { display: block; padding: 12px 18px; color: inherit; text-decoration: none; }
+    .grade-roster a:hover, .grade-roster a:focus-visible { background: var(--bg); }
+    .grade-roster small { display: block; color: var(--muted); }
+    .attendance-student summary { cursor: pointer; padding: 12px 18px; }
+    .attendance-student summary small { padding-inline-start: 1rem; }
+    .attendance-periods { padding: 0 18px 12px; display: grid; gap: 12px; }
+    .attendance-periods fieldset { min-inline-size: 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .attendance-periods fieldset:disabled { opacity: .65; }
+    .attendance-periods button { margin-top: 10px; }
+    .attendance-periods [role="status"] { color: var(--muted); font-size: 13px; }
+    .grade-period { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+    #gradePageBody table { min-width: 0; }
+    #gradePageBody th, #gradePageBody td { white-space: normal; }
+    #gradePageBody th[scope="row"] { background: none; color: var(--text); }
+    .grade-form button:disabled { opacity: .55; cursor: default; }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    #resultBody table { min-width: 460px; }
+
+    th, td {
+      padding: 8px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12.5px;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+      align-items: start;
+      gap: 12px;
+      padding: 12px;
+      background: var(--surface-2);
+    }
+
+    .student-card {
+      min-inline-size: 0;
+      overflow: clip;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .student-card-link {
+      display: grid;
+      gap: 3px;
+      color: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .student-card-link:hover { background: var(--surface-2); }
+    .student-card-link:focus-visible { outline-offset: -3px; }
+    .student-card-identity { display: grid; gap: 4px; padding: 14px; }
+    .student-name { font-size: 1rem; font-weight: 750; }
+    .student-meta { color: var(--muted); font-size: .8125rem; }
+    .student-current-class {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-block-start: 1px solid var(--border);
+      color: var(--primary);
+    }
+    .student-current-class span { overflow-wrap: anywhere; }
+    .student-profile { display: grid; gap: 16px; }
+    .profile-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .profile-identity { display: flex; align-items: center; gap: 12px; margin-block-end: 16px; }
+    .profile-identity > div { min-inline-size: 0; overflow-wrap: anywhere; }
+    .profile-identity h2 { font-size: 1.125rem; }
+    .profile-photo, .profile-placeholder {
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: auto;
+      block-size: 68px;
+      aspect-ratio: 2 / 3;
+      width: calc(68px * 2 / 3);
+      object-fit: cover;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .profile-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+      gap: 12px 16px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    .profile-fields dt, .enrollment-term small { color: var(--muted); font-size: .75rem; }
+    .profile-fields dd { margin: 2px 0 0; }
+    .student-history { border-block-start: 1px solid var(--border); padding-block-start: 14px; }
+    .student-history h2 { font-size: 1rem; margin-block-end: 10px; }
+    .enrollment-list { display: grid; gap: 10px; }
+    .student-enrollment { overflow-wrap: anywhere; }
+    .student-enrollment h3 { font-size: 1rem; }
+    .enrollment-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-block-start: 10px;
+    }
+    .enrollment-term {
+      display: grid;
+      justify-items: start;
+      gap: 3px;
+    }
+
+    .records-mobile { display: none; }
+    .section-card { padding: clamp(12px, 2vw, 22px); }
+    .settings-card { overflow: visible; }
+    .settings-card fieldset { border: 0; min-inline-size: 0; padding: 0; }
+    .settings-card h2 { margin-block: 16px 8px; font-size: 1rem; }
+    .settings-card button[type="submit"] { margin-block-start: 12px; }
+    .report-picker .filters { align-items: end; }
+    .report-picker .field { flex: 1 1 10rem; }
+    .report-picker > button { align-self: flex-end; }
+    .result-count { color: var(--muted); font-size: .8125rem; }
+    .grade-input { width: min(8rem, 100%); }
+    .search-input { flex: 1 1 12rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .badge-ok { background: var(--primary-soft); color: var(--primary); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-err { background: var(--danger-soft); color: var(--danger); }
+    .badge-info { background: var(--info-soft); color: var(--info); }
+    .badge-muted { background: #e2e8f0; color: #475569; }
+
+    .att-tag {
+      font-size: 11.5px;
+      display: inline-flex;
+      gap: 6px;
+      color: var(--muted);
+      direction: ltr;
+    }
+    .att-tag b { color: var(--text); }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .backdrop.open { display: flex; }
+    body:has(.backdrop.open), body:has(.solar-dialog[open]) { overflow: hidden; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 780px;
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      flex: none;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .province-picker { position: relative; }
+    .province-picker summary { cursor: pointer; }
+    .province-options {
+      position: absolute;
+      inset-inline: 0;
+      top: calc(100% + 4px);
+      z-index: 2;
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 4px;
+    }
+    .province-options button { display: block; width: 100%; text-align: start; }
+    .province-options button:hover, .province-options button:focus-visible { background: var(--info-soft); }
+
+    .solar-dialog {
+      width: min(360px, calc(100% - 24px));
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: auto;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+    .solar-dialog::backdrop { background: #0f172a80; }
+    .solar-content { padding: 12px; }
+    .solar-controls { display: grid; grid-template-columns: auto 1fr 68px auto; gap: 5px; }
+    .solar-controls input, .solar-controls select { width: 100%; min-width: 0; padding-inline: 6px; }
+    .solar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-block: 10px; text-align: center; }
+    .solar-grid button { padding-inline: 0; min-height: 32px; }
+    .solar-grid span { color: var(--muted); }
+    .solar-hint { color: var(--danger); font-size: 12px; }
+
+    .modal-title { font-size: 16px; font-weight: 700; }
+
+    #entityForm {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .modal-body {
+      min-height: 0;
+      padding: 18px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .modal-body input, .modal-body select { inline-size: 100%; }
+
+    @media (max-height: 240px) {
+      .modal { overflow-y: auto; overscroll-behavior: contain; }
+      #entityForm { flex: none; }
+      .modal-body { overflow-y: visible; }
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      min-inline-size: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field .req { color: var(--danger); }
+
+    .form-hint {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--warn-soft);
+      color: #92400e;
+      font-size: 12.5px;
+      display: none;
+    }
+    .form-hint.show { display: block; }
+
+    .modal-foot {
+      flex: none;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .copy-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 500;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+      z-index: 80;
+      display: none;
+      max-width: 90vw;
+    }
+    .toast.show { display: block; }
+    .toast.ok { background: #0f766e; }
+    .toast.err { background: #dc2626; }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 35;
+    }
+
+    @media (width < 840px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: min(224px, 54vw);
+        visibility: hidden;
+        height: 100dvh;
+        transform: translateX(100%);
+      }
+      .sidebar.open { transform: translateX(0); visibility: visible; }
+      .sidebar-overlay.open { display: block; }
+      .menu-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+      .content { padding: 14px; }
+      .topbar { padding: 10px 14px; }
+    }
+
+    @media (width < 600px) {
+      .compact-action .action-label { display: none; }
+      .compact-action, .modal-close {
+        min-width: 48px;
+        min-height: 48px;
+        padding: 0;
+        justify-content: center;
+        align-items: center;
+      }
+      .topbar { padding: 4px 8px; gap: 8px; }
+      .topbar-right { gap: 6px; }
+      .topbar-actions { gap: 4px; }
+      .page-title { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+      .content { padding: 12px; gap: 12px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .stat-card { padding: 10px 12px; gap: 4px; }
+      .stat-value { font-size: 22px; }
+      .toolbar { padding: 10px 12px; gap: 8px; }
+      .modal-body { padding: 12px; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+      .attendance-periods .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .attendance-periods { padding-inline: 10px; }
+      .filters { flex: 1 1 100%; }
+      .filters .select, .filters .input { inline-size: 100%; }
+      .report-picker > button { width: 100%; }
+      .records-table { display: none; }
+      .records-mobile { display: grid; }
+      .record-summary {
+        cursor: pointer;
+        padding: 10px 12px;
+        min-block-size: var(--touch);
+        overflow-wrap: anywhere;
+      }
+      .record-summary small { display: block; color: var(--muted); margin-inline-start: 16px; }
+      .record-row + .record-row { border-block-start: 1px solid var(--border); }
+      .record-row[open] { background: var(--surface-2); }
+      .record-details { display: grid; padding: 0 12px 12px; gap: 10px; }
+      .record-details dl, .record-details dd { margin: 0; }
+      .record-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .record-details dt { color: var(--muted); font-size: .75rem; }
+      .record-details dd { overflow-wrap: anywhere; }
+      .record-details .actions { border-block-start: 1px solid var(--border); padding-block-start: 8px; }
+      .modal-head, .modal-foot { padding: 8px 12px; }
+      .solar-controls { grid-template-columns: auto minmax(0, 1fr) 3.5rem auto; }
+      .nav-btn { min-block-size: var(--touch); }
+    }
+
+    @media (width < 360px) {
+      .sidebar { padding-inline: 6px; }
+      .sidebar .nav-icon, .sidebar .nav-count { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="/workspace.css">
+</head>
+<body>
+  <a class="skip-link" href="#content" onclick="event.preventDefault(); document.getElementById('content').focus()">رفتن به محتوای صفحه</a>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#school"></use></svg></span>
+        <div>
+          <div class="brand-title">EduPixel</div>
+          <div class="brand-sub">مدیریت مکتب</div>
+        </div>
+      </div>
+      <nav class="nav-list" id="navList"></nav>
+      <div class="nav-list sidebar-account">
+        <button type="button" class="nav-btn" onclick="location.assign('/login.html?password')"><span class="nav-label"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#key"></use></svg>تغییر رمز عبور</span></button>
+        <button type="button" class="nav-btn" onclick="logout()"><span class="nav-label"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#logout"></use></svg>خروج از حساب</span></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-right">
+          <button type="button" class="menu-toggle compact-action" aria-controls="sidebar" aria-expanded="false" aria-label="منو" title="منو" onclick="toggleSidebar(true)"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#menu"></use></svg><span class="action-label">منو</span></button>
+          <h1 class="page-title" id="pageTitle">داشبورد</h1>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-outline btn-sm compact-action" aria-label="بروزرسانی" title="بروزرسانی" onclick="refreshAll()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#refresh"></use></svg><span class="action-label">بروزرسانی</span></button>
+          <button type="button" class="btn btn-primary btn-sm compact-action" id="addBtn" style="display:none" aria-label="افزودن جدید" title="افزودن جدید" onclick="openCreate()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#add"></use></svg><span class="action-label">افزودن جدید</span></button>
+        </div>
+      </header>
+
+      <div id="workspaceBar" class="workspace-bar" hidden></div>
+      <main class="content" id="content" tabindex="-1"></main>
+    </div>
+  </div>
+
+
+  <!-- مودال افزودن / ویرایش -->
+  <div class="backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <span class="modal-title" id="modalTitle">فرم</span>
+        <button type="button" class="btn btn-outline btn-sm modal-close" aria-label="بستن فرم" title="بستن فرم" onclick="closeModal()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#close"></use></svg></button>
+      </div>
+      <form id="entityForm" onsubmit="submitForm(event)">
+        <div class="modal-body">
+          <div class="form-grid" id="formGrid"></div>
+          <div class="form-hint" id="formHint" role="status"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" onclick="closeModal()">انصراف</button>
+          <button type="submit" class="btn btn-primary"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#save"></use></svg>ذخیره اطلاعات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="/solar-date-picker.js"></script>
+  <script src="/workspace.js"></script>
+  <script>
+    const TERM_LABELS = { TERM_1: 'چهارونیم ماهه', TERM_2: 'سالانه' };
+    const T1_LABELS = {
+      REGISTERED: 'ثبت نام شده',
+      SUCCESSFUL: 'موفق',
+      NEEDS_MORE_EFFORT: 'تلاش بیشتر',
+      EXCUSED: 'معذرتی',
+      ABSENT: 'غایب'
+    };
+    const T2_LABELS = {
+      REGISTERED: 'ثبت نام شده',
+      PROMOTED: 'ارتقا صنف',
+      CONDITIONAL: 'مشروط',
+      REPEAT_CLASS: 'تکرار صنف',
+      DEPRIVED: 'محروم',
+      EXCUSED: 'معذرتی',
+      TRANSFERRED_OUT: 'سه پارچه'
+    };
+
+    function statusBadge(code, map, emptyText = '-') {
+      if (!code) return `<span class="badge badge-muted">${esc(emptyText)}</span>`;
+      const text = map[code] || code;
+      let cls = 'badge-info';
+      if (['SUCCESSFUL', 'PROMOTED'].includes(code)) cls = 'badge-ok';
+      else if (['NEEDS_MORE_EFFORT', 'CONDITIONAL', 'EXCUSED'].includes(code)) cls = 'badge-warn';
+      else if (['ABSENT', 'REPEAT_CLASS', 'DEPRIVED', 'TRANSFERRED_OUT'].includes(code)) cls = 'badge-err';
+      return `<span class="badge ${cls}">${esc(text)}</span>`;
+    }
+
+    function renderAttTag(p, a, s, l) {
+      return `<div class="att-tag" title="حاضر / غیرحاضر / مریض / رخصت">
+        <span>ح:<b>${p ?? 0}</b></span>
+        <span>غ:<b>${a ?? 0}</b></span>
+        <span>م:<b>${s ?? 0}</b></span>
+        <span>ر:<b>${l ?? 0}</b></span>
+      </div>`;
+    }
+
+    function getClassSubjectsForEnrollment(enrollmentId) {
+      if (!enrollmentId) return [];
+      const en = cache.enrollments.find(e => e.id == enrollmentId);
+      if (!en) return [];
+      return cache['class-subjects'].filter(cs => cs.class_id == en.class_id);
+    }
+
+    const SECTIONS = [
+      { key: 'dashboard', title: 'داشبورد', api: null },
+      { key: 'school-settings', title: 'تنظیمات مکتب' },
+      {
+        key: 'students', title: 'دانش‌آموزان', api: '/api/students',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'asas_number', label: 'نمبر اساس' },
+          { key: 'first_name', label: 'نام' },
+          { key: 'last_name', label: 'تخلص' },
+          { key: 'father_name', label: 'نام پدر' },
+          { key: 'grandfather_name', label: 'نام پدرکلان' },
+          { key: 'national_id', label: 'تذکره' },
+          { key: 'mother_tongue', label: 'زبان مادری' },
+          { key: 'birth_date', label: 'تولد', render: r => esc(solarDatePicker.display(r.birth_date) ?? '—') },
+          { key: 'enrollment_year', label: 'سال ثبت‌نام' },
+          { key: 'registration_group', label: 'گروه کلاسی' },
+          { key: 'current_residence', label: 'سکونت فعلی' },
+          { key: 'permanent_residence', label: 'سکونت اصلی' }
+        ],
+        fields: [
+          { name: 'first_name', label: 'نام', required: true },
+          { name: 'last_name', label: 'نام خانوادگی / تخلص' },
+          { name: 'father_name', label: 'نام پدر', required: true },
+          { name: 'grandfather_name', label: 'نام پدر بزرگ' },
+          { name: 'first_name_en', label: 'نام شاگرد به انگلیسی', dir: 'ltr' },
+          { name: 'father_name_en', label: 'نام پدر به انگلیسی', dir: 'ltr' },
+          { name: 'grandfather_name_en', label: 'نام پدرکلان به انگلیسی', dir: 'ltr' },
+          { name: 'asas_number', label: 'شناسه اساس (دولتی)', required: true },
+          { name: 'national_id', label: 'شناسه هویت (تذکره)' },
+          { name: 'mother_tongue', label: 'زبان مادری' },
+          { name: 'birth_date', label: 'تاریخ تولد', type: 'solar-date' },
+          { name: 'enrollment_year', label: 'سال ثبت‌نام شدن', type: 'number' },
+          { name: 'registration_group', label: 'گروه ثبت‌نام (کلاسی)' },
+          { name: 'current_residence', label: 'محل سکونت فعلی' },
+          { name: 'permanent_residence', label: 'سکونت اصلی' }
+        ]
+      },
+      {
+        key: 'enrollments', title: 'ثبت‌نام کلاس‌ها', api: '/api/enrollments',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'asas_number', label: 'نمبر اساس' },
+          { key: 'student_full', label: 'دانش‌آموز', render: r => `${esc(r.first_name)} ولد ${esc(r.father_name)}` },
+          { key: 'class_name', label: 'صنف و سال', render: r =>
+              esc([r.class_name, cache.classes.find(row => row.id === r.class_id)?.academic_year_name].filter(Boolean).join(' · ')) },
+          { key: 'readiness', label: 'آمادگی نتیجه', render: r => `<span data-readiness-for="${r.id}">—</span>` },
+          { key: 'term1_status', label: 'وضعیت ترم اول', render: r => statusBadge(r.term1_status, T1_LABELS) },
+          { key: 'term1_att', label: 'حاضری ترم ۱ (ح / غ / م / ر)', render: r => renderAttTag(r.term1_present, r.term1_absent, r.term1_sick, r.term1_leave) },
+          { key: 'term2_status', label: 'وضعیت ترم دوم', render: r => statusBadge(r.term2_status, T2_LABELS, 'تعیین نشده') },
+          { key: 'term2_att', label: 'حاضری ترم ۲ (ح / غ / م / ر)', render: r => renderAttTag(r.term2_present, r.term2_absent, r.term2_sick, r.term2_leave) }
+        ],
+        fields: [
+          { name: 'student_id', label: 'دانش‌آموز', type: 'select', required: true, options: () => cache.students.map(s => ({ value: s.id, label: `${s.first_name} ولد ${s.father_name} (${s.asas_number})` })) },
+          { name: 'class_id', label: 'کلاس', type: 'select', required: true, options: () => cache.classes.map(c => ({ value: c.id, label: `${c.name} - ${c.academic_year_name}` })) },
+
+          {
+            name: 'term1_status',
+            label: 'وضعیت ترم اول',
+            type: 'select',
+            required: true,
+            defaultVal: 'REGISTERED',
+            onChange: 'onTerm1StatusChange(this.value)',
+            options: row => Object.entries(T1_LABELS).filter(([key]) => ['REGISTERED','ABSENT'].includes(key) || key === row.term1_status).map(([k, v]) => ({ value: k, label: v }))
+          },
+
+          {
+            name: 'term2_status',
+            label: 'وضعیت ترم دوم',
+            type: 'select',
+            required: false,
+            nullable: true,
+            defaultVal: '',
+            options: row => Object.entries(T2_LABELS)
+              .filter(([key]) => ['REGISTERED', 'TRANSFERRED_OUT'].includes(key) || key === row.term2_status)
+              .map(([value, label]) => ({ value, label }))
+          },
+        ]
+      },
+      { key: 'grades', title: 'نمرات' },
+      { key: 'attendance', title: 'حاضری' },
+      { key: 'print', title: 'پیش‌نمایش چاپی' },
+      { key: 'grade-sheets', title: 'شقه نمرات' },
+      { key: 'class-results', title: 'جدول نتایج' },
+      { key: 'subject-results', title: 'فهرست مضمون‌وار' },
+      { key: 'summary-results', title: 'فهرست جدول نتیجه' },
+      { key: 'result-lists', title: 'فهرست شاگردان به تفکیک نتیجه' },
+      { key: 'results-cover', title: 'جلد جدول نتایج' },
+      { key: 'results-review', title: 'برگه نظریه و تائیدیه' },
+      {
+        key: 'class-subjects', title: 'دروس کلاس‌ها', api: '/api/class-subjects',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'class_name', label: 'کلاس', render: r => `${esc(r.class_name)} (${esc(r.academic_year_name)})` },
+          { key: 'subject_name', label: 'درس' },
+          { key: 'teacher_name', label: 'استاد مضمون', render: r => esc(r.teacher_name || '-') },
+          { key: 'sort_order', label: 'ترتیب' }
+        ],
+        fields: [
+          { name: 'class_id', label: 'کلاس', type: 'select', required: true, options: () => cache.classes.map(c => ({ value: c.id, label: `${c.name} - ${c.academic_year_name}` })) },
+          { name: 'subject_id', label: 'درس', type: 'select', required: true, options: () => cache.subjects.map(s => ({ value: s.id, label: s.name })) },
+          { name: 'teacher_id', label: 'استاد مضمون (اختیاری)', type: 'select', nullable: true, options: () => cache.teachers.map(t => ({ value: t.id, label: t.full_name })) },
+          { name: 'sort_order', label: 'ترتیب نمایش در کارنامه', type: 'number', defaultVal: 0 }
+        ]
+      },
+      {
+        key: 'classes', title: 'کلاس‌ها', api: '/api/classes',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'name', label: 'نام کلاس' },
+          { key: 'grade_level', label: 'پایه / کلاس' },
+          { key: 'section_group', label: 'گروه کلاس' },
+          { key: 'academic_year_name', label: 'سال درسی' },
+          { key: 'instructional_days', label: 'ایام تعلیمی سال (روز)', render: r =>
+            r.term1_instructional_days != null && r.term2_instructional_days != null
+              ? esc(r.term1_instructional_days + r.term2_instructional_days) : '-' },
+          { key: 'term1_instructional_days', label: 'ایام تعلیمی چهارونیم‌ماهه' },
+          { key: 'term2_instructional_days', label: 'ایام تعلیمی ترم دوم' },
+          { key: 'deprivation_days', label: 'ایام محرومی (روز)', render: r => `<b>${r.deprivation_days ?? 56}</b>` },
+          { key: 'homeroom_teacher_name', label: 'استاد نگران (هوم‌روم)' }
+        ],
+        fields: [
+          { name: 'name', label: 'نام کلاس (مثلاً سوم ۲)', required: true },
+          { name: 'grade_level', label: 'کلاس / پایه (مثلاً سوم)', required: true },
+          { name: 'section_group', label: 'گروه کلاس (مثلاً ۲)', required: true },
+          { name: 'academic_year_id', label: 'سال درسی', type: 'select', required: true, options: () => cache['academic-years'].map(y => ({ value: y.id, label: y.name })) },
+          { name: 'term1_instructional_days', label: 'ایام تعلیمی چهارونیم‌ماهه (روز)', type: 'number', min: 0, nullable: true },
+          { name: 'term2_instructional_days', label: 'ایام تعلیمی ترم دوم (روز)', type: 'number', min: 0, nullable: true },
+          { name: 'deprivation_days', label: 'تعداد روزهای محرومی صنف (معیار ۵۶)', type: 'number', min: 0, defaultVal: 56, required: true },
+          { name: 'homeroom_teacher_id', label: 'استاد نگران (هوم‌روم)', type: 'select', nullable: true, options: () => cache.teachers.map(t => ({ value: t.id, label: t.full_name })) }
+        ]
+      },
+      {
+        key: 'subjects', title: 'دروس', api: '/api/subjects',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'name', label: 'نام درس' }
+        ],
+        fields: [
+          { name: 'name', label: 'نام درس', required: true }
+        ]
+      },
+      {
+        key: 'academic-years', title: 'سال‌های درسی', api: '/api/academic-years',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'name', label: 'نام سال درسی' },
+          { key: 'start_date', label: 'تاریخ شروع', render: r => esc(solarDatePicker.display(r.start_date) ?? '—') },
+          { key: 'end_date', label: 'تاریخ پایان', render: r => esc(solarDatePicker.display(r.end_date) ?? '—') }
+        ],
+        fields: [
+          { name: 'name', label: 'نام سال درسی (مثلاً 1404)', required: true },
+          { name: 'start_date', label: 'تاریخ شروع', type: 'solar-date', required: true },
+          { name: 'end_date', label: 'تاریخ پایان', type: 'solar-date', required: true }
+        ]
+      },
+      {
+        key: 'teachers', title: 'اساتید', api: '/api/teachers',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'full_name', label: 'نام کامل' },
+          { key: 'username', label: 'نام کاربری متصل' }
+        ],
+        fields: [
+          { name: 'full_name', label: 'نام کامل استاد', required: true },
+          { name: 'user_id', label: 'یوزر سیستم (اختیاری)', type: 'select', nullable: true, options: () => cache.users.map(u => ({ value: u.id, label: u.username })) }
+        ]
+      },
+      {
+        key: 'users', title: 'کاربران', api: '/api/users',
+        columns: [
+          { key: 'id', label: 'شناسه' },
+          { key: 'username', label: 'نام کاربری' },
+          { key: 'is_active', label: 'وضعیت', render: r => r.is_active == 1 ? '<span class="badge badge-ok">فعال</span>' : '<span class="badge badge-err">غیرفعال</span>' },
+          { key: 'created_at', label: 'تاریخ ثبت' },
+          { key: 'updated_at', label: 'آخرین تغییر' }
+        ],
+        fields: [
+          { name: 'username', label: 'نام کاربری', required: true },
+          { name: 'password', label: 'رمز عبور (در ویرایش در صورت تغییر پر شود)', type: 'password', requiredOnCreate: true },
+          { name: 'is_active', label: 'فعال بودن', type: 'select', required: true, defaultVal: 'true', options: () => [{ value: 'true', label: 'فعال' }, { value: 'false', label: 'غیرفعال' }] }
+        ]
+      }
+    ];
+
+    const cache = {
+      students: [], enrollments: [], classes: [], 'class-subjects': [],
+      subjects: [], 'academic-years': [], teachers: [], users: []
+    };
+
+    let currentSection = 'dashboard';
+    let editingId = null;
+    let filters = { q: '', class_id: '', academic_year_id: '' };
+
+    function esc(v) {
+      if (v === null || v === undefined) return '';
+      return String(v).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    const numberFormat = new Intl.NumberFormat('fa-AF-u-nu-arabext');
+    const SECTION_ICONS = {
+      dashboard: 'home', 'school-settings': 'settings', students: 'people',
+      enrollments: 'register', grades: 'grades', attendance: 'attendance',
+      'class-subjects': 'subjects', classes: 'school', subjects: 'subjects',
+      print: 'print', 'academic-years': 'calendar', teachers: 'teacher', users: 'key'
+    };
+
+    function uiIcon(name, extraClass = '') {
+      return `<svg class="ui-icon ${extraClass}" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#${name}"></use></svg>`;
+    }
+
+    const PRINT_REPORTS = {
+      'grade-sheets': 'grades',
+      'class-results': 'results',
+      'subject-results': 'subjects',
+      'summary-results': 'summary',
+      'results-cover': 'cover',
+      'results-review': 'review',
+      'result-lists': 'result-lists'
+    };
+
+    let account;
+    const teacherSections = new Set(['dashboard', 'students', 'enrollments', 'classes', 'grades', 'attendance',
+      'print']);
+    const teacherData = new Set(['students', 'enrollments', 'classes', 'class-subjects', 'academic-years']);
+
+    function visibleSections() {
+      return SECTIONS.filter(section => !Object.hasOwn(PRINT_REPORTS, section.key)
+        && (account?.is_admin || teacherSections.has(section.key)));
+    }
+
+    async function logout() {
+      if (!allowWorkspaceChange()) return;
+      try {
+        await api('/api/auth/logout', { method: 'POST' });
+        location.replace('/login.html');
+      } catch (error) {
+        showToast(error.message, false);
+      }
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      if (res.status === 401) location.replace('/login.html');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `خطای سرور (${res.status})`);
+      return data;
+    }
+
+    function showToast(msg, ok = true) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = `toast show ${ok ? 'ok' : 'err'}`;
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('open', open);
+      document.getElementById('sidebarOverlay').classList.toggle('open', open);
+      const toggle = document.querySelector('.menu-toggle');
+      toggle.setAttribute('aria-expanded', String(open));
+      document.querySelector('.main').inert = open;
+      if (open) document.querySelector('#sidebar .nav-btn')?.focus();
+      else if (document.getElementById('sidebar').contains(document.activeElement)) toggle.focus();
+
+    }
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && document.getElementById('sidebar').classList.contains('open')) toggleSidebar(false);
+    });
+    matchMedia('(min-width: 840px)').addEventListener('change', () => toggleSidebar(false));
+
+    async function loadAllData() {
+      const targets = SECTIONS.filter(s => s.api && (account.is_admin || teacherData.has(s.key)));
+      await Promise.all(targets.map(async s => {
+        cache[s.key] = await api(s.api);
+      }));
+    }
+
+    function renderNav() {
+      if (!account) return;
+      const renderButton = section => `
+        <button type="button" class="nav-btn ${currentSection === section.key ? 'active' : ''}" ${currentSection === section.key ? 'aria-current="page"' : ''} onclick="switchSection('${section.key}')">
+          <span class="nav-label">${uiIcon(SECTION_ICONS[section.key] ?? 'report', 'nav-icon')}<span>${esc(section.title)}</span></span>
+          ${section.api ? `<span class="nav-count">${numberFormat.format(cache[section.key].length)}</span>` : ''}
+        </button>`;
+      const groups = [
+        ['فضای کاری', ['dashboard','students','enrollments','grades','attendance','print']],
+        ['ساختار آموزشی', ['classes','class-subjects','subjects','academic-years']],
+        ['مدیریت مکتب', ['teachers','users','school-settings']]
+      ];
+      const sections = visibleSections();
+      document.getElementById('navList').innerHTML = groups.map(([label, keys]) => {
+        const items = keys.map(key => sections.find(section => section.key === key)).filter(Boolean);
+        return items.length ? `<section class="nav-group" aria-label="${label}"><h2>${label}</h2>${items.map(renderButton).join('')}</section>` : '';
+      }).join('');
+    }
+
+    function switchSection(key) {
+      if (!visibleSections().some(section => section.key === key) || !allowWorkspaceChange()) return;
+      renderedHash = '#' + key;
+      history.pushState(null, '', renderedHash);
+      filters.q = '';
+      filters.academic_year_id = '';
+      toggleSidebar(false);
+      renderLocation();
+    }
+
+    async function refreshAll() {
+      if (!allowWorkspaceChange()) return;
+      try {
+        await loadAllData();
+        renderNav();
+        await renderView();
+        showToast('اطلاعات بروزرسانی شد');
+      } catch (e) {
+        showToast(e.message, false);
+      }
+    }
+
+    function resultEnrollmentId() {
+      return location.hash.match(/^#enrollments\/([0-9]+)\/result$/)?.[1];
+    }
+
+    function returnToEnrollments() {
+      switchSection('enrollments');
+    }
+
+    function studentRoute() {
+      return location.hash.match(/^#students(?:\/([0-9]+))?$/);
+    }
+
+    function renderLocation() {
+      if (!account) return;
+      if (location.hash !== renderedHash && !allowWorkspaceChange()) {
+        history.replaceState(null, '', renderedHash || location.pathname);
+        return;
+      }
+      renderedHash = location.hash;
+      const key = location.hash.slice(1).split('/')[0];
+      currentSection = visibleSections().some(section => section.key === key) ? key : 'dashboard';
+      const directId = gradeRoute()?.[1] || resultEnrollmentId() || location.hash.match(/^#attendance\/(\d+)$/)?.[1];
+      const enrollment = directId && cache.enrollments.find(row => row.id == directId);
+      if (enrollment && cache.classes.some(row => row.id === enrollment.class_id)) {
+        workspaceClass = String(enrollment.class_id);
+        localStorage.setItem(workspaceKey('class'), workspaceClass);
+      }
+      renderNav();
+      renderView();
+    }
+
+    window.addEventListener('hashchange', renderLocation);
+
+    async function renderView() {
+      if (!account) return;
+      renderWorkspaceBar();
+      const enrollmentId = resultEnrollmentId();
+      if (enrollmentId) return renderEnrollmentResult(enrollmentId);
+      const studentId = studentRoute()?.[1];
+      if (studentId) return renderStudentProfile(studentId);
+
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      document.getElementById('pageTitle').textContent = sec.title;
+      document.getElementById('addBtn').style.display = sec.api && account.is_admin ? 'inline-flex' : 'none';
+      const content = document.getElementById('content');
+
+      if (location.hash === '#grades/bulk') return renderBulkEntry(content, 'grades');
+      if (location.hash === '#attendance/bulk') return renderBulkEntry(content, 'attendance');
+      if (currentSection === 'grades') return renderGradePage(content);
+      if (currentSection === 'attendance') return renderStudentRoster(content);
+      if (currentSection === 'print') return renderPrintHub(content);
+      if (currentSection === 'school-settings') return renderSchoolSettings(content);
+
+      if (currentSection === 'dashboard') {
+        content.innerHTML = `
+          <section class="daily-panel"><h2>کارهای صنف</h2><div class="daily-links">
+            ${[['grades/bulk','grades','ورود نمرات مضمون'],['attendance/bulk','attendance','جدول حاضری'],
+              ['enrollments','register','پیگیری نتایج'],['print','print','چاپ اسناد']].map(([url,icon,label]) =>
+              `<a href="#${url}">${uiIcon(icon)}<strong>${label}</strong>${uiIcon('next')}</a>`).join('')}
+          </div></section>
+          <h2 class="overview-title">فهرست‌های مکتب</h2>
+          <div class="stats-grid">
+            ${visibleSections().filter(s => s.api).map(s => `
+              <button type="button" class="stat-card" onclick="switchSection('${s.key}')">
+                <span class="stat-label">${esc(s.title)}</span>
+                ${uiIcon(SECTION_ICONS[s.key])}
+                <strong class="stat-value">${numberFormat.format(cache[s.key === 'grades' ? 'enrollments' : s.key].length)}</strong>
+              </button>
+            `).join('')}
+          </div>
+
+        `;
+        return;
+      }
+
+      content.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <div class="filters">${renderToolbarFilters(sec.key)}</div>
+            <span class="result-count">تعداد: <strong id="rowCount">0</strong></span>
+          </div>
+          ${sec.key === 'class-subjects' ? renderCopyClassSubjectsBar() : ''}
+          ${sec.key === 'enrollments' && account.is_admin ? `
+            <p>پس از ذخیرهٔ نمرات و حاضری، نتیجه را برای هر شاگرد یا همهٔ شاگردان صنف قطعی کنید. اگر بعداً داده‌ها را اصلاح کردید، دوباره دکمهٔ قطعی‌سازی همان دوره را بزنید.</p>
+            <div class="copy-box" id="classFinalizeActions"></div>
+            <div id="finalizationFeedback" aria-live="polite"></div>` : ''}
+          ${sec.key === 'enrollments' && workspaceClass ? '<div id="resultReadiness" aria-live="polite"></div>' : ''}
+          <div id="tableArea"></div>
+        </div>
+      `;
+
+      await refreshTableOnly();
+      if (sec.key === 'enrollments') loadResultReadiness();
+    }
+
+    function gradeRoute() {
+      return location.hash.match(/^#grades(?:\/([0-9]+)(?:\/(add|edit))?)?$/);
+    }
+
+    function enrolledStudentName(enrollment) {
+      const student = cache.students.find(s => s.id === enrollment.student_id);
+      return [enrollment.first_name, student?.last_name].filter(Boolean).join(' ');
+    }
+
+    function renderStudentRoster(area) {
+      area.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <div class="filters">
+              <input class="input" type="search" aria-label="جستجوی شاگرد" placeholder="نام یا نمبر اساس"
+                value="${esc(filters.q)}" oninput="filterStudentRoster(this)">
+              <a class="btn btn-outline" href="#${currentSection}/bulk">${currentSection === 'grades' ? 'ورود جمعی نمره بر اساس مضمون' : 'جدول جمعی حاضری'}</a>
+            </div>
+          </div>
+          ${/^#attendance\/\d+$/.test(location.hash) ? '<a class="btn btn-sm" href="#attendance">بازگشت به فهرست حاضری</a>' : ''}
+          <div id="studentRosterRows"></div>
+        </div>`;
+      renderStudentRosterRows();
+    }
+
+    function filterStudentRoster(input) {
+      if (!allowWorkspaceChange()) {
+        input.value = filters.q;
+        return;
+      }
+      filters.q = input.value;
+      renderStudentRosterRows();
+    }
+
+    function renderStudentRosterRows() {
+      const classes = new Map(cache.classes.map(c => [c.id, c]));
+      const attendanceId = location.hash.match(/^#attendance\/(\d+)$/)?.[1];
+      const query = filters.q.trim().toLowerCase();
+      const students = cache.enrollments.filter(en => {
+        const matchesClass = attendanceId ? en.id == attendanceId : !workspaceClass || en.class_id == workspaceClass;
+        const searchable = [enrolledStudentName(en), en.father_name, en.asas_number].join(' ').toLowerCase();
+        return matchesClass && searchable.includes(query);
+      });
+      document.getElementById('studentRosterRows').innerHTML = students.length ? `
+        <ul class="grade-roster">
+          ${students.map(en => {
+            const heading = `<strong>${esc(enrolledStudentName(en))}</strong>
+              <small>${esc(en.class_name)} · ${esc(classes.get(en.class_id)?.academic_year_name)} · نمبر اساس ${esc(en.asas_number)}</small>`;
+            return `<li>${currentSection === 'attendance' ? attendanceAccordion(en, heading)
+              : `<a href="#grades/${en.id}">${heading}</a>`}</li>`;
+          }).join('')}
+        </ul>` : '<p class="empty-state">شاگردی یافت نشد.</p>';
+    }
+
+    function attendanceAccordion(enrollment, heading) {
+      const locked = enrollment.term1_status === 'REGISTERED';
+      const classroom = cache.classes.find(row => row.id === enrollment.class_id);
+      return `
+        <details class="attendance-student" name="attendance-students" ${location.hash === '#attendance/' + enrollment.id ? 'open' : ''}>
+          <summary>${heading}</summary>
+          <div class="attendance-periods">
+            <p>اگر تعداد روزهای یک مورد صفر است، ۰ وارد کنید. خانهٔ خالی یعنی هنوز ثبت نشده است.</p>
+            ${['TERM_1', 'TERM_2'].map(term => {
+              const annual = term === 'TERM_2';
+              const prefix = annual ? 'term2' : 'term1';
+              const expected = classroom?.[prefix + '_instructional_days'];
+              const disabled = annual && locked;
+              const existingTotal = ['present', 'absent', 'sick', 'leave']
+                .reduce((sum, key) => sum + enrollment[prefix + '_' + key], 0);
+              const existingRecorded = existingTotal > 0 || enrollment[prefix + '_attendance_mask'] !== 0;
+              return `
+                <form data-enrollment="${enrollment.id}" data-term="${term}" oninput="updateAttendanceTotal(this)" onsubmit="saveAttendance(event)">
+                  <fieldset ${disabled ? 'disabled' : ''}>
+                    <legend>${annual ? 'سالانه (ترم دوم)' : 'چهارونیم‌ماهه'}</legend>
+                    <label><input type="checkbox" role="switch" data-exception ${enrollment[prefix+'_attendance_exception'] ? 'checked' : ''} onchange="for(const i of this.form.querySelectorAll('input[type=number]')) { if(this.checked || attendanceTarget(this.form)==null) i.removeAttribute('max'); else i.max=attendanceTarget(this.form); }"> استثنای جمع ایام</label>
+                    <div class="form-grid">
+                      ${Object.entries({ present: 'حاضر', absent: 'غیرحاضر', sick: 'مریض', leave: 'رخصت' })
+                        .map(([key, label], index) => {
+                          const value = enrollment[prefix + '_' + key];
+                          const recorded = (enrollment[prefix + '_attendance_mask'] & (1 << index)) !== 0;
+                          return `
+                          <label class="field">${label} (روز)
+                            <input class="input" type="number" inputmode="numeric" data-entry name="${key}" min="0" step="1" required
+                              ${expected == null || enrollment[prefix+'_attendance_exception'] ? '' : `max="${esc(expected)}"`}
+                              value="${esc(recorded || value > 0 ? value : '')}">
+                          </label>`;
+                        }).join('')}
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">${uiIcon('save')}ذخیرهٔ ${annual ? 'سالانه' : 'چهارونیم‌ماهه'}</button>
+                  </fieldset>
+                  <p data-attendance-total aria-live="polite">${expected == null ? 'ایام تعلیمی این ترم باید در تنظیمات صنف تعیین شود.'
+                    : `جمع ${esc(existingTotal)} از ${esc(expected)} روز${existingRecorded && existingTotal !== expected ? ' · جمع حاضری ثبت‌شده نیاز به اصلاح دارد.' : ''}`}</p>
+                  <p role="status">${annual && locked ? 'ثبت حاضری سالانه پس از قطعی‌شدن نتیجهٔ چهارونیم‌ماهه فعال می‌شود.' : ''}</p>
+                </form>`;
+            }).join('')}
+          </div>
+        </details>`;
+    }
+
+    function attendanceTarget(form) {
+      const enrollment = cache.enrollments.find(row => row.id == form.dataset.enrollment);
+      const classroom = cache.classes.find(row => row.id === enrollment?.class_id);
+      return classroom?.[(form.dataset.term === 'TERM_2' ? 'term2' : 'term1') + '_instructional_days'];
+    }
+
+    function updateAttendanceTotal(form) {
+      const expected = attendanceTarget(form);
+      const total = [...new FormData(form).values()].reduce((sum, value) => sum + Number(value), 0);
+      form.querySelector('[data-attendance-total]').textContent = form.querySelector('[data-exception]').checked ? `جمع ${total} روز · استثنا` : expected == null ? 'ایام تعلیمی تعیین نشده است.' : `جمع ${total} از ${expected} روز`;
+    }
+
+    async function saveAttendance(event) {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fields = form.querySelector('fieldset');
+      if (fields.disabled) return;
+
+      const { enrollment, term } = form.dataset;
+      const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)]));
+      const status = form.querySelector('[role="status"]');
+      const expected = attendanceTarget(form);
+      const counts = Object.values(values);
+      const exception = form.querySelector('[data-exception]').checked;
+      if (counts.length !== 4 || counts.some(value => !Number.isSafeInteger(value) || value < 0)
+          || (!exception && (expected == null || counts.reduce((sum, value) => sum + value, 0) !== expected))) {
+        status.textContent = expected == null ? 'ایام تعلیمی این ترم باید در تنظیمات صنف تعیین شود.'
+          : `جمع هر چهار مقدار حاضری باید برابر با ${expected} روز باشد.`;
+        return;
+      }
+      form.dataset.saving = 'true';
+      fields.disabled = true;
+      status.textContent = 'در حال ذخیره…';
+      try {
+        const saved = await api('/api/enrollments/' + enrollment + '/attendance', {
+          method: 'PATCH',
+          body: JSON.stringify({ term, exception, ...values })
+        });
+        const current = updateCachedEnrollment(saved);
+        fields.querySelector('[data-exception]').defaultChecked = exception;
+        for (const input of fields.querySelectorAll('input[type=number]')) input.defaultValue = input.value;
+        status.textContent = 'حاضری ذخیره شد.';
+        if (current?.term1_status !== 'REGISTERED') {
+          const annual = form.closest('details').querySelector('form[data-term="TERM_2"]');
+          if (annual !== form && attendanceTarget(annual) != null && annual.querySelector('fieldset').disabled) {
+            annual.querySelector('fieldset').disabled = false;
+            annual.querySelector('[role="status"]').textContent = '';
+          }
+        }
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        fields.disabled = false;
+        form.dataset.saving = 'false';
+      }
+    }
+
+    function updateCachedEnrollment(saved) {
+      const current = cache.enrollments.find(row => row.id === saved.id);
+      if (current) Object.assign(current, saved);
+      return current;
+    }
+
+    async function renderGradePage(area) {
+      const [, id, mode] = gradeRoute() ?? [];
+      if (!id) return renderStudentRoster(area);
+
+      const enrollment = cache.enrollments.find(en => en.id == id);
+      const back = mode ? '#grades/' + id : '#grades';
+      const title = mode ? 'ثبت و ویرایش نمرات' : 'نمرات شاگرد';
+      area.innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <div><h3>${title}${enrollment ? ' · ' + esc(enrolledStudentName(enrollment)) : ''}</h3>
+              ${enrollment ? `<p>${esc(enrollment.class_name)} · ${esc(cache.classes.find(c => c.id === enrollment.class_id)?.academic_year_name)}</p>` : ''}
+            </div>
+            <div class="actions"><a class="btn btn-outline btn-sm" href="${back}">بازگشت</a></div>
+          </div>
+          <div id="gradePageBody" aria-live="polite"></div>
+        </div>`;
+      const page = document.getElementById('gradePageBody');
+      if (!enrollment) {
+        page.innerHTML = '<p class="empty-state">ثبت‌نام این شاگرد یافت نشد.</p>';
+        return;
+      }
+
+      page.innerHTML = '<p class="empty-state">در حال دریافت نمرات…</p>';
+      try {
+        const grades = await api('/api/grades?enrollment_id=' + id);
+        if (!page.isConnected) return;
+        const bySubjectAndTerm = new Map(grades.map(g => [g.class_subject_id + '/' + g.term, g.score]));
+        const classroom = cache.classes.find(row => row.id === enrollment.class_id);
+        const canGradeAll = account.is_admin || classroom?.homeroom_teacher_id === account.teacher_id;
+        const subjects = getClassSubjectsForEnrollment(id);
+        const rows = (mode ? subjects.filter(subject => canGradeAll || subject.teacher_id === account.teacher_id) : subjects).map(subject => ({
+          ...subject,
+          TERM_1: bySubjectAndTerm.get(subject.id + '/TERM_1'),
+          TERM_2: bySubjectAndTerm.get(subject.id + '/TERM_2')
+        }));
+        if (!rows.length) {
+          page.innerHTML = `<p class="empty-state">${mode && subjects.length
+            ? 'برای این ثبت‌نام مضمون قابل ویرایش ندارید.' : 'برای این صنف هنوز درسی تعریف نشده است.'}</p>`;
+          return;
+        }
+        if (mode) return renderGradeForm(page, id, rows, !grades.some(g => g.term === "TERM_1"));
+
+        const writable = rows.filter(row => canGradeAll || row.teacher_id === account.teacher_id);
+        if (writable.length) {
+          page.previousElementSibling.querySelector('.actions').insertAdjacentHTML('afterbegin',
+            `<a class="btn btn-primary btn-sm" href="#grades/${id}/edit">ثبت و ویرایش نمرات</a>`);
+        }
+        page.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">درس</th><th scope="col">چهارونیم‌ماهه (از ۴۰)</th><th scope="col">سالانه (از ${enrollment.annual_exception ? '۱۰۰' : '۶۰'})</th></tr></thead>
+              <tbody>${rows.map(row => `<tr>
+                <th scope="row">${esc(row.subject_name)}</th>
+                <td>${displayResultNumber(row.TERM_1)}</td>
+                <td>${displayResultNumber(row.TERM_2)}</td>
+              </tr>`).join('')}</tbody>
+            </table>
+          </div>`;
+      } catch (error) {
+        if (page.isConnected) page.innerHTML = `<p class="empty-state" role="alert">${esc(error.message)}</p>`;
+      }
+    }
+
+    function renderGradeForm(page, id, rows, eligible) {
+      const exceptional = !!cache.enrollments.find(e => e.id == id)?.annual_exception;
+      const terms = Object.keys(TERM_LABELS);
+      page.innerHTML = `
+        <form class="grade-form">
+          <div class="toolbar">
+            <label>دورهٔ نمره
+              <select class="select" name="term">
+                ${terms.map(term => `<option value="${term}">${esc(TERM_LABELS[term])}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          ${terms.map(term => {
+            const annual = term === 'TERM_2';
+            const max = annual ? 60 : 40;
+            return `
+              <fieldset data-term="${term}" class="grade-period">
+                ${annual ? `<label><input data-exception type="checkbox" role="switch" ${exceptional ? 'checked' : ''} ${!eligible || exceptional && rows.some(r => r.TERM_2 !== undefined) ? 'disabled' : ''}> استثنا · امتحان سالانه از ۱۰۰</label>` : ''}
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th scope="col">درس</th><th scope="col">نمره (از <span data-scale>${annual ? exceptional ? '۱۰۰' : '۶۰' : '۴۰'}</span>)</th></tr></thead>
+                    <tbody>${rows.map(row => {
+                      const value = row[term];
+                      const blocked = annual && row.TERM_1 === undefined;
+                      const editable = !blocked || eligible;
+                      return `<tr>
+                        <th scope="row">${esc(row.subject_name)}</th>
+                        <td>${editable
+                          ? `<input class="input grade-input" type="number" min="0" max="${annual && exceptional ? 100 : max}" ${blocked && !exceptional ? "disabled" : ""} step="any"
+                              aria-label="نمرهٔ ${esc(row.subject_name)}" data-subject="${row.id}"
+                              inputmode="decimal" value="${esc(value ?? '')}">`
+                          : blocked ? '<small>ابتدا نمرهٔ چهارونیم‌ماهه را ثبت کنید.</small>'
+                            : displayResultNumber(value)}</td>
+                      </tr>`;
+                    }).join('')}</tbody>
+                  </table>
+                </div>
+              </fieldset>`;
+          }).join('')}
+          <div class="toolbar">
+            <button class="btn btn-primary" type="submit"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#save"></use></svg>ذخیرهٔ نمرات</button>
+            <button class="btn" type="submit" value="next">ذخیره و شاگرد بعدی</button>
+            <p role="status"></p>
+          </div>
+        </form>`;
+
+      const form = page.querySelector('form');
+      const termSelect = form.elements.term;
+      const panels = [...form.querySelectorAll('fieldset')];
+      const save = form.querySelector('button[type="submit"]');
+      const next = form.querySelector('button[value="next"]');
+      installEntryNavigation(form);
+      const status = form.querySelector('[role="status"]');
+
+      function showPeriod() {
+        for (const panel of panels) {
+          panel.hidden = panel.disabled = panel.dataset.term !== termSelect.value;
+        }
+        const active = panels.find(panel => !panel.disabled);
+        save.disabled = !active.querySelector('.grade-input:not(:disabled)');
+        next.disabled = save.disabled;
+        status.textContent = save.disabled ? 'برای این دوره نمره‌ای قابل ثبت یا ویرایش نیست.' : '';
+      }
+      const annualSwitch = form.querySelector('[data-exception]');
+      annualSwitch.onchange = () => {
+        const panel = annualSwitch.closest('fieldset');
+        panel.querySelector('[data-scale]').textContent = annualSwitch.checked ? '۱۰۰' : '۶۰';
+        for (const input of panel.querySelectorAll('.grade-input')) {
+          input.disabled = !annualSwitch.checked;
+          input.max = annualSwitch.checked ? 100 : 60;
+        }
+        showPeriod();
+      };
+      termSelect.value = workspaceTerm;
+      termSelect.addEventListener('change', () => {
+        setWorkspaceTerm(termSelect.value);
+        showPeriod();
+      });
+      showPeriod();
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const active = panels.find(panel => !panel.disabled);
+        const scores = Object.fromEntries([...active.querySelectorAll('.grade-input:not(:disabled)')]
+          .filter(input => input.value !== '' && (input.defaultValue === '' || input.valueAsNumber !== Number(input.defaultValue)))
+          .map(input => [input.dataset.subject, input.valueAsNumber]));
+        if (!Object.keys(scores).length) {
+          status.textContent = 'نمره‌ای وارد یا تغییر داده نشده است.';
+          return;
+        }
+        const term = termSelect.value;
+        if ([...active.querySelectorAll('.grade-input:not(:disabled)')].some(input => input.defaultValue !== '' && input.value === '')) {
+          status.textContent = 'برای نمرهٔ ثبت‌شده مقدار معتبر وارد کنید.';
+          return;
+        }
+        form.dataset.saving = 'true';
+        save.disabled = next.disabled = termSelect.disabled = active.disabled = true;
+        status.textContent = 'در حال ذخیره…';
+        try {
+          const saved = await api('/api/grades/batch', {
+            method: 'POST',
+            body: JSON.stringify({ enrollment_id: Number(id), term, scores, annual_exception: annualSwitch.checked })
+          });
+          updateCachedEnrollment(saved.enrollment);
+          if (form.isConnected) {
+            if (term === 'TERM_2' && annualSwitch.checked) annualSwitch.disabled = annualSwitch.defaultChecked = true;
+            for (const input of active.querySelectorAll('.grade-input')) input.defaultValue = input.value;
+            const current = cache.enrollments.find(en => en.id == id);
+            const roster = cache.enrollments.filter(en => en.class_id === current?.class_id);
+            const following = roster[roster.findIndex(en => en.id == id) + 1];
+            if (event.submitter === next && following && !hasEntryChanges(form)) {
+              location.hash = '#grades/' + following.id + '/edit';
+            }
+            status.textContent = 'نمرات ذخیره شدند.';
+            showToast('نمرات ذخیره شدند');
+          }
+        } catch (error) {
+          if (form.isConnected) status.textContent = error.message;
+        } finally {
+          form.dataset.saving = 'false';
+          save.disabled = next.disabled = termSelect.disabled = active.disabled = false;
+        }
+      });
+    }
+
+    async function loadTechnicalSettings(form) {
+      const path = '/api/technical-settings';
+      const fields = form.querySelector('fieldset');
+      const status = form.querySelector('[role="status"]');
+      const toggle = form.elements.all_interfaces;
+      const name = form.elements.mdns_name;
+      const showAddress = () => {
+        const host = name.value.trim().toLowerCase().replace(/\.local$/, '');
+        const port = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+        form.querySelector('[data-bind]').textContent = toggle.checked
+          ? 'تنظیم انتخاب‌شده: تمام رابط‌ها · 0.0.0.0:' + port + (host ? ' · ' + host + '.local' : '')
+          : 'تنظیم انتخاب‌شده: محلی · 127.0.0.1:' + port;
+      };
+      const fill = settings => {
+        toggle.checked = settings.all_interfaces;
+        name.value = settings.mdns_name;
+        showAddress();
+        const runtime = settings.mdns_runtime;
+        const report = form.querySelector('[data-mdns-runtime]');
+        if (!runtime) { report.textContent = ''; return; }
+        const labels = {disabled: 'غیرفعال', starting: 'در حال انتشار', announced: 'منتشرشده', failed: 'خطا در انتشار'};
+        const lines = ['وضعیت mDNS: ' + (labels[runtime.state] || runtime.state)];
+        for (const endpoint of runtime.endpoints) {
+          lines.push(endpoint.interface + ' · ' + (labels[endpoint.state] || endpoint.state));
+          if (endpoint.state === 'announced') lines.push('http://' + endpoint.hostname + ':' + runtime.port);
+          lines.push('http://' + endpoint.address + ':' + runtime.port);
+        }
+        lines.push(...runtime.diagnostics);
+        report.textContent = lines.join('\n');
+      };
+      try {
+        fill(await api(path));
+        fields.disabled = false;
+        status.textContent = 'تغییرات در اجرای بعدی اعمال می‌شوند.';
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+      form.addEventListener('input', showAddress);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const body = JSON.stringify({all_interfaces: toggle.checked, mdns_name: name.value});
+        fields.disabled = true;
+        try {
+          fill(await api(path, {method: 'PUT', body}));
+          status.textContent = 'ذخیره شد. برای اعمال تغییرات، برنامه را دوباره اجرا کنید.';
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          fields.disabled = false;
+        }
+      });
+    }
+
+    async function renderSchoolSettings(content) {
+      content.innerHTML = `
+        <div class="card section-card settings-card">
+          <form id="schoolSettingsForm">
+            <fieldset disabled>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="settingSchoolName">نام کامل مکتب</label>
+                  <input class="input" id="settingSchoolName" name="school_name" required />
+                </div>
+                <div class="field">
+                  <label id="settingProvinceLabel">ولایت</label>
+                  <input type="hidden" name="province" />
+                  <details class="province-picker">
+                    <summary class="input" aria-labelledby="settingProvinceLabel settingProvince"> <span id="settingProvince">انتخاب ولایت</span></summary>
+                    <div class="province-options" aria-label="ولایت‌های افغانستان"></div>
+                  </details>
+                </div>
+                <div class="field">
+                  <label for="settingOffice">نام آمریت معارف</label>
+                  <input class="input" id="settingOffice" name="education_office" required />
+                </div>
+              </div>
+              <h2>هیئت سه‌نفری و مسئولان مکتب</h2>
+              <div class="form-grid">
+                ${Object.entries({
+                  committee_member_1: 'عضو اول هیئت', committee_member_2: 'عضو دوم هیئت',
+                  committee_member_3: 'عضو سوم هیئت', head_teacher: 'سرمعلم',
+                  academic_director: 'مدیر تدریسی', principal: 'آمر مکتب'
+                }).map(([name, label]) => `
+                  <label class="field">${label}
+                    <input class="input" type="text" name="${name}">
+                  </label>`).join('')}
+              </div>
+              <button class="btn btn-primary" type="submit"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#save"></use></svg>ذخیره تنظیمات</button>
+            </fieldset>
+            <p role="status">در حال دریافت تنظیمات…</p>
+          </form>
+        </div>
+        <section class="card section-card" aria-labelledby="technicalTitle">
+          <h2 id="technicalTitle">تنظیمات فنی</h2>
+          <form id="technicalSettingsForm">
+            <fieldset disabled>
+              <label><input type="checkbox" role="switch" name="all_interfaces"> گوش‌دادن روی تمام رابط‌ها</label>
+              <p data-bind></p>
+              <p data-mdns-runtime dir="auto" style="white-space: pre-line; overflow-wrap: anywhere;"></p>
+              <p>دسترسی از سایر دستگاه‌ها فقط در شبکهٔ قابل اعتماد فعال شود؛ ارتباط HTTP رمزگذاری نمی‌شود. اگر درگاه به‌صورت خودکار تعیین شود، ممکن است پس از اجرای دوباره تغییر کند.</p>
+              <label class="field">نام mDNS
+                <input class="input" name="mdns_name" dir="ltr" placeholder="edupixel" autocomplete="off">
+              </label>
+              <p>نام را خالی بگذارید تا mDNS غیرفعال شود. نام فقط در حالت تمام رابط‌ها روی شبکهٔ محلی منتشر می‌شود.</p>
+              <button class="btn btn-primary" type="submit">ذخیرهٔ تنظیمات فنی</button>
+            </fieldset>
+            <p role="status">در حال دریافت تنظیمات فنی…</p>
+          </form>
+        </section>`;
+      loadTechnicalSettings(content.querySelector('#technicalSettingsForm'));
+      const form = content.querySelector('#schoolSettingsForm');
+      const fields = form.querySelector('fieldset');
+      const status = form.querySelector('[role="status"]');
+      const path = '/api/school-settings';
+      const picker = form.querySelector('.province-picker');
+      const selection = form.querySelector('#settingProvince');
+      const options = form.querySelector('.province-options');
+      const fill = settings => {
+        for (const [key, value] of Object.entries(settings)) {
+          const input = form.elements.namedItem(key);
+          if (input) input.value = value ?? '';
+        }
+        selection.textContent = settings.province;
+      };
+
+      try {
+        const [settings, provinces] = await Promise.all([api(path), api(path + '/provinces')]);
+        fill(settings);
+        for (const province of provinces) {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'btn btn-outline';
+          option.textContent = province;
+          option.addEventListener('click', () => {
+            form.elements.province.value = province;
+            selection.textContent = province;
+            picker.open = false;
+            picker.querySelector('summary').focus();
+          });
+          options.append(option);
+        }
+        picker.addEventListener('focusout', event => {
+          if (!picker.contains(event.relatedTarget)) picker.open = false;
+        });
+        picker.addEventListener('keydown', event => {
+          if (event.key === 'Escape' && picker.open) {
+            picker.open = false;
+            picker.querySelector('summary').focus();
+          }
+        });
+        fields.disabled = false;
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const values = Object.fromEntries(new FormData(form));
+        fields.disabled = true;
+        status.textContent = 'در حال ذخیره…';
+        try {
+          fill(await api(path, {method: 'PUT', body: JSON.stringify(values)}));
+          status.textContent = 'تنظیمات مکتب ذخیره شد.';
+        } catch (error) {
+          status.textContent = error.message;
+        } finally {
+          fields.disabled = false;
+        }
+      });
+    }
+
+    async function renderEnrollmentResult(enrollmentId) {
+      document.getElementById('pageTitle').textContent = 'کارنامهٔ شاگرد';
+      document.getElementById('addBtn').style.display = 'none';
+      const enrollment = cache.enrollments.find(row => String(row.id) === enrollmentId);
+      const year = cache.classes.find(row => row.id === enrollment?.class_id)?.academic_year_name;
+      const identity = enrollment
+        ? [`${enrollment.first_name} ولد ${enrollment.father_name}`,
+           enrollment.class_name, year, `نمبر اساس ${enrollment.asas_number}`].filter(Boolean).join(' · ')
+        : `ثبت‌نام شمارهٔ ${enrollmentId}`;
+      document.getElementById('content').innerHTML = `
+        <div class="card">
+          <div class="toolbar">
+            <strong>${esc(identity)}</strong>
+            <div class="actions">
+              <a id="transcriptPreview" class="btn btn-primary btn-sm" hidden href="/transcript/?enrollment_id=${enrollmentId}" target="_blank" rel="noopener">پیش‌نمایش کارنامه</a>
+              <button type="button" class="btn btn-outline btn-sm" onclick="returnToEnrollments()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#back"></use></svg>بازگشت به ثبت‌نام‌ها</button>
+            </div>
+          </div>
+          <div id="resultBody" aria-busy="true">
+            <div class="empty-state" role="status">در حال دریافت کارنامه…</div>
+          </div>
+        </div>
+      `;
+      const body = document.getElementById('resultBody');
+      try {
+        const result = await api(`/api/enrollments/${enrollmentId}/result`);
+        if (body.isConnected) {
+          const needsReview = result.term_1_needs_review || result.term_2_needs_review;
+          body.innerHTML = (needsReview
+            ? '<p class="entry-error" role="status">ورودی‌های نتیجه تغییر کرده‌اند. نتیجهٔ رسمی نیازمند بررسی مجدد است.</p>' : '')
+            + enrollmentResultTables(result);
+          document.getElementById('transcriptPreview').hidden = false;
+        }
+      } catch (e) {
+        if (body.isConnected) {
+          body.innerHTML = `<div class="empty-state" role="alert">${esc(e.message)}</div>`;
+        }
+      } finally {
+        body.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    const resultNumber = new Intl.NumberFormat('fa-AF', { maximumFractionDigits: 2 });
+
+    function displayResultNumber(value) {
+      return value == null ? '—' : esc(resultNumber.format(value));
+    }
+
+    function enrollmentResultTables({ period, summary, term_2, subjects }) {
+      const annual = period === 'ANNUAL';
+      const periodLabel = annual ? 'نتیجهٔ سالانه' : 'نتیجهٔ چهارونیم‌ماهه';
+      const examRow = term_2 ? `
+        <tr>
+          <th scope="row">امتحان سالانه (از ${displayResultNumber(term_2.score_scale)})</th>
+          <td>${displayResultNumber(term_2.total_score)}</td>
+          <td>${displayResultNumber(term_2.average_score)}</td>
+          <td>${displayResultNumber(term_2.graded_subject_count)} از ${displayResultNumber(term_2.subject_count)}</td>
+          <td>—</td>
+          <td>—</td>
+        </tr>` : '';
+      return `
+        <div class="table-wrap">
+          <table aria-label="خلاصهٔ کارنامه">
+            <thead>
+              <tr><th>دوره و مقیاس</th><th>مجموع</th><th>اوسط</th><th>مضامین نمره‌دار</th><th>نتیجه</th><th>درجه</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">${periodLabel} (از ${displayResultNumber(summary.score_scale)})</th>
+                <td>${displayResultNumber(summary.total_score)}</td>
+                <td>${displayResultNumber(summary.average_score)}</td>
+                <td>${displayResultNumber(summary.graded_subject_count)} از ${displayResultNumber(summary.subject_count)}</td>
+                <td>${statusBadge(summary.result_code, annual ? T2_LABELS : T1_LABELS, 'نامشخص')}</td>
+                <td><bdi>${esc(summary.letter_grade_code ?? '—')}</bdi></td>
+              </tr>
+              ${examRow}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          ${subjects.length === 0 ? '<div class="empty-state">برای این صنف مضمونی تعریف نشده است.</div>' : `
+            <table aria-label="نمرات مضامین">
+              <thead>
+                <tr><th>مضمون</th><th>چهارونیم‌ماهه / ۴۰</th><th>امتحان سالانه / ${term_2?.score_scale === 100 ? '۱۰۰' : '۶۰'}</th><th>نهایی / ۱۰۰</th></tr>
+              </thead>
+              <tbody>
+                ${subjects.map(subject => `
+                  <tr>
+                    <th scope="row">${esc(subject.subject_name)}</th>
+                    <td>${displayResultNumber(subject.term1_score)}</td>
+                    <td>${displayResultNumber(subject.term2_score)}</td>
+                    <td>${displayResultNumber(subject.final_score)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `}
+        </div>
+      `;
+    }
+
+    const recordHeadings = {
+      enrollments: 'student_full', 'class-subjects': 'subject_name',
+      classes: 'name', subjects: 'name', 'academic-years': 'name', teachers: 'full_name', users: 'username'
+    };
+
+    function recordActions(section, row) {
+      const id = Number(row.id);
+      return `
+        ${section.key === 'enrollments' ? `<a class="btn btn-sm btn-outline compact-action" href="#enrollments/${id}/result" aria-label="مشاهدهٔ کارنامه" title="مشاهدهٔ کارنامه">${uiIcon('view')}<span class="action-label">مشاهدهٔ کارنامه</span></a>` : ''}
+        ${section.key === 'enrollments' && account.is_admin ? finalizationButtons(id) : ''}
+        ${account.is_admin ? `
+          <button type="button" class="btn btn-sm btn-edit compact-action" aria-label="ویرایش" title="ویرایش" onclick="openEdit(${id})">${uiIcon('edit')}<span class="action-label">ویرایش</span></button>
+          <button type="button" class="btn btn-sm btn-del compact-action" aria-label="حذف" title="حذف" onclick="deleteRow(${id})">${uiIcon('delete')}<span class="action-label">حذف</span></button>` : ''}`;
+    }
+
+    function cellContent(column, row) {
+      return column.render ? column.render(row) : esc(row[column.key] ?? '—');
+    }
+
+    function mobileRecord(section, row, hasActions) {
+      const heading = section.columns.find(column => column.key === recordHeadings[section.key]);
+      const title = cellContent(heading, row);
+      const year = cache.classes.find(c => c.id === row.class_id)?.academic_year_name;
+      const subtitle = esc([row.class_name ?? row.academic_year_name, year, section.key === 'enrollments' && row.asas_number ? 'نمبر اساس ' + row.asas_number : ''].filter(Boolean).join(' · '));
+      return `
+        <details class="record-row">
+          <summary class="record-summary"><strong>${title}</strong>${subtitle ? `<small>${subtitle}</small>` : ''}</summary>
+          <div class="record-details">
+            <dl>${section.columns.map(column => `<div><dt>${esc(column.label)}</dt><dd>${cellContent(column, row)}</dd></div>`).join('')}</dl>
+            ${hasActions ? `<div class="actions">${recordActions(section, row)}</div>` : ''}
+          </div>
+        </details>`;
+    }
+
+    function enrollmentHistory() {
+      const classes = new Map(cache.classes.map(row => [row.id, row]));
+      const years = new Map(cache['academic-years'].map(row => [row.id, row]));
+      const history = new Map();
+      for (const enrollment of cache.enrollments) {
+        const classroom = classes.get(enrollment.class_id);
+        const year = years.get(classroom?.academic_year_id);
+        const rows = history.get(enrollment.student_id) ?? [];
+        rows.push({
+          ...enrollment,
+          className: classroom?.name ?? enrollment.class_name,
+          yearName: year?.name ?? classroom?.academic_year_name,
+          yearStart: year?.start_date ?? '',
+          yearEnd: year?.end_date ?? ''
+        });
+        history.set(enrollment.student_id, rows);
+      }
+      for (const rows of history.values()) {
+        rows.sort((first, second) => second.yearStart.localeCompare(first.yearStart)
+          || (second.created_at ?? '').localeCompare(first.created_at ?? '') || second.id - first.id);
+      }
+      return history;
+    }
+
+    function findActiveEnrollment(history = []) {
+      const today = new Date().toLocaleDateString('sv-SE', {timeZone: 'Asia/Kabul'});
+      return history.find(entry => entry.yearStart <= today && today <= entry.yearEnd);
+    }
+
+    function studentName(row) {
+      return [row.first_name, row.last_name].filter(Boolean).join(' ');
+    }
+
+    function studentCard(row, latest) {
+      return `
+        <article class="student-card">
+          <a class="student-card-link" href="#students/${Number(row.id)}">
+            <span class="student-card-identity">
+              <strong class="student-name">${esc(studentName(row))}</strong>
+              <span class="student-meta">نام پدر: ${esc(row.father_name ?? '—')}</span>
+              <span class="student-meta">نام پدربزرگ: ${esc(row.grandfather_name ?? '—')}</span>
+            </span>
+            <span class="student-current-class">
+              <span>${latest ? 'صنف فعلی: ' + esc(latest.className) : 'بدون ثبت‌نام در سال فعال'}</span>
+              ${uiIcon('next')}
+            </span>
+          </a>
+        </article>`;
+    }
+
+    function renderStudentProfile(id) {
+      const content = document.getElementById('content');
+      const row = cache.students.find(student => String(student.id) === id);
+      document.getElementById('addBtn').style.display = 'none';
+      document.getElementById('pageTitle').textContent = row ? studentName(row) : 'مشخصات دانش‌آموز';
+      const back = `<a class="btn btn-sm" href="#students">${uiIcon('back')}دانش‌آموزان</a>`;
+      if (!row) {
+        content.innerHTML = `<div class="profile-heading">${back}</div><p class="card empty-state">دانش‌آموز یافت نشد.</p>`;
+        return;
+      }
+
+      const history = enrollmentHistory().get(row.id) ?? [];
+      const activeEnrollment = findActiveEnrollment(history);
+      const fields = [
+        ['نام پدر', row.father_name], ['نام پدربزرگ', row.grandfather_name], ['نمبر اساس', row.asas_number],
+        ['نمبر تذکره', row.national_id], ['تاریخ تولد', solarDatePicker.display(row.birth_date)],
+        ['زبان مادری', row.mother_tongue], ['سال ثبت‌نام', row.enrollment_year], ['گروه ثبت‌نام', row.registration_group],
+        ['سکونت فعلی', row.current_residence], ['سکونت اصلی', row.permanent_residence],
+        ['نام به انگلیسی', row.first_name_en], ['نام پدر به انگلیسی', row.father_name_en],
+        ['نام پدربزرگ به انگلیسی', row.grandfather_name_en]
+      ];
+
+      content.innerHTML = `
+        <div class="student-profile">
+          <div class="profile-heading">
+            ${back}
+            ${account.is_admin ? `<div class="actions">
+              <button type="button" class="btn btn-sm" onclick="switchSection('enrollments'); openCreate(${row.id})">ثبت‌نام در صنف</button>
+              ${recordActions({key: 'students'}, row)}</div>` : ''}
+          </div>
+          <section class="card section-card" aria-labelledby="studentProfileName">
+            <div class="profile-identity">
+              ${row.photo_path ? `<img class="profile-photo" src="/api/students/${Number(row.id)}/photo" alt="عکس دانش‌آموز">`
+                : `<span class="profile-placeholder">${uiIcon('people')}</span>`}
+              <div>
+                <h2 id="studentProfileName">${esc(studentName(row))}</h2>
+                <p class="student-meta">${activeEnrollment ? 'صنف فعلی: ' + esc(activeEnrollment.className) : 'بدون ثبت‌نام در سال فعال'}</p>
+              </div>
+            </div>
+            <dl class="profile-fields">
+              ${fields.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd dir="auto">${esc(value ?? '—')}</dd></div>`).join('')}
+            </dl>
+          </section>
+          <section class="student-history" aria-labelledby="studentHistoryTitle">
+            <h2 id="studentHistoryTitle">سوابق ثبت‌نام</h2>
+            ${history.length ? `<div class="enrollment-list">
+              ${history.map(enrollment => `<article class="card section-card student-enrollment">
+                <h3>${esc(enrollment.className ?? '—')}</h3>
+                <p class="student-meta">سال تحصیلی: ${esc(enrollment.yearName ?? '—')}</p>
+                <div class="enrollment-results">
+                  <div class="enrollment-term"><small>چهارونیم‌ماهه</small>${statusBadge(enrollment.term1_status, T1_LABELS, 'تعیین نشده')}</div>
+                  <div class="enrollment-term"><small>سالانه</small>${statusBadge(enrollment.term2_status, T2_LABELS, 'تعیین نشده')}</div>
+                </div>
+              </article>`).join('')}
+            </div>` : '<p class="card empty-state">هنوز ثبت‌نامی برای این دانش‌آموز وجود ندارد.</p>'}
+          </section>
+        </div>`;
+    }
+
+    let tableRequest = 0;
+
+    async function refreshTableOnly() {
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      if (!sec || !sec.api) return;
+      const request = ++tableRequest;
+      const rows = await fetchFilteredRows(sec);
+      if (request !== tableRequest || sec.key !== currentSection) return;
+      if (sec.key === 'enrollments') renderClassFinalizationActions();
+      const countEl = document.getElementById('rowCount');
+      if (countEl) countEl.textContent = numberFormat.format(rows.length);
+
+      const area = document.getElementById('tableArea');
+      if (!area) return;
+
+      if (!rows.length) {
+        area.innerHTML = '<p class="empty-state">هیچ رکوردی یافت نشد.</p>';
+        return;
+      }
+      if (sec.key === 'students') {
+        const history = enrollmentHistory();
+        area.innerHTML = `<div class="student-grid">${rows.map(row => studentCard(row, findActiveEnrollment(history.get(row.id)))).join('')}</div>`;
+        return;
+      }
+      const hasActions = account.is_admin || sec.key === 'enrollments';
+      area.innerHTML = `
+        <div class="records-mobile">${rows.map(row => mobileRecord(sec, row, hasActions)).join('')}</div>
+        <div class="table-wrap records-table" tabindex="0" aria-label="${esc(sec.title)}">
+          <table>
+            <thead>
+              <tr>
+                ${sec.columns.map(column => `<th scope="col">${esc(column.label)}</th>`).join('')}
+                ${hasActions ? '<th scope="col">عملیات</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(row => `
+                <tr>
+                  ${sec.columns.map(column => `<td>${cellContent(column, row)}</td>`).join('')}
+                  ${hasActions ? `<td><div class="actions">${recordActions(sec, row)}</div></td>` : ''}
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`;
+      if (sec.key === 'enrollments') updateReadinessBadges();
+    }
+
+    function finalizationButtons(id, classScope = false) {
+      return [[workspaceTerm, TERM_LABELS[workspaceTerm]]].map(([term, label]) =>
+        `<button type="button" class="btn btn-sm btn-outline"
+          onclick="finalizeResults(this, ${id}, '${term}', ${classScope})">${uiIcon('check')}قطعی‌سازی ${esc(label)}</button>`
+      ).join(' ');
+    }
+
+    function renderClassFinalizationActions() {
+      const bar = document.getElementById('classFinalizeActions');
+      if (!bar) return;
+      const selected = cache.classes.find(row => row.id == workspaceClass);
+      bar.innerHTML = selected
+        ? `<strong>همهٔ شاگردان ${esc(selected.name)}</strong> ${finalizationButtons(selected.id, true)}`
+        : 'برای قطعی‌سازی جمعی، صنف را از فهرست بالا انتخاب کنید.';
+    }
+
+    async function finalizeResults(button, id, term, classScope) {
+      const feedback = document.getElementById('finalizationFeedback');
+      const path = classScope ? '/api/classes/' + id + '/results/finalize'
+        : '/api/enrollments/' + id + '/result/finalize';
+      button.disabled = true;
+      try {
+        const response = await api(path, { method: 'POST', body: JSON.stringify({ term }) });
+        const outcomes = classScope ? response.outcomes : [response];
+        cache.enrollments = await api('/api/enrollments');
+        if (!feedback.isConnected) return;
+        await refreshTableOnly();
+        loadResultReadiness();
+
+        const finalized = outcomes.filter(row => row.status === 'finalized').length;
+        const unchanged = outcomes.filter(row => row.status === 'already_finalized').length;
+        const skipped = outcomes.filter(row => row.status === 'incomplete' || row.status === 'administrative');
+        const resultLabels = term === 'TERM_1' ? T1_LABELS : T2_LABELS;
+        feedback.innerHTML = `
+          <div class="copy-box">
+            <span>${esc(TERM_LABELS[term])} · ${finalized} قطعی شد · ${unchanged} قبلاً قطعی شده بود · ${skipped.length} بدون تغییر</span>
+            ${!classScope && response.result_code ? `<strong>${esc(resultLabels[response.result_code])}</strong>` : ''}
+            ${skipped.length ? `<details><summary>نمایش موارد نیازمند پیگیری</summary><ul>${skipped.map(row => {
+              const student = cache.enrollments.find(en => en.id === row.enrollment_id);
+              const reason = row.error || ('وضعیت اداری: ' + (resultLabels[row.result_code] || row.result_code));
+              return `<li>${esc(student ? enrolledStudentName(student) : row.enrollment_id)} · ${esc(reason)}
+                ${student ? ` · <a href="#grades/${student.id}/edit">نمرات</a> · <a href="#attendance/${student.id}">حاضری</a>` : ''}</li>`;
+            }).join('')}</ul></details>` : ''}
+          </div>`;
+        showToast(finalized ? 'نتیجه قطعی شد.' : 'بررسی نتیجه انجام شد.');
+      } catch (error) {
+        showToast(error.message, false);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function renderCopyClassSubjectsBar() {
+      if (cache.classes.length < 2) return '';
+      const opts = cache.classes.map(c => `<option value="${c.id}">${esc(c.name)} (${esc(c.academic_year_name)})</option>`).join('');
+      return `
+        <div class="copy-box">
+          <span class="result-count">کپی سریع برنامه درسی:</span>
+          <select class="select" id="copySourceClass">${opts}</select>
+          <span>به</span>
+          <select class="select" id="copyTargetClass">${opts}</select>
+          <button type="button" class="btn btn-outline btn-sm" onclick="copyClassSubjects()"><svg class="ui-icon" aria-hidden="true" focusable="false"><use href="/icons/hugeicons.svg#copy"></use></svg>کپی دروس</button>
+        </div>
+      `;
+    }
+
+    async function copyClassSubjects() {
+      const sourceId = Number(document.getElementById('copySourceClass')?.value);
+      const targetId = Number(document.getElementById('copyTargetClass')?.value);
+      if (!sourceId || !targetId) return;
+      try {
+        const res = await api('/api/class-subjects/copy', {
+          method: 'POST',
+          body: JSON.stringify({ source_class_id: sourceId, target_class_id: targetId })
+        });
+        await loadAllData();
+        renderNav();
+        await refreshTableOnly();
+        showToast(`${res.copied} درس با موفقیت کپی شد`);
+      } catch (e) {
+        showToast(e.message, false);
+      }
+    }
+
+    async function fetchFilteredRows(sec) {
+      const p = new URLSearchParams();
+      if (sec.key === 'students' && filters.q) p.set('q', filters.q);
+      if (sec.key === 'classes' && filters.academic_year_id) p.set('academic_year_id', filters.academic_year_id);
+      if (sec.key === 'class-subjects' && filters.class_id) p.set('class_id', filters.class_id);
+      if (sec.key === 'enrollments') {
+        const query = filters.q.trim().toLowerCase();
+        return cache.enrollments.filter(row => (!workspaceClass || row.class_id == workspaceClass)
+          && [enrolledStudentName(row), row.father_name, row.asas_number].join(' ').toLowerCase().includes(query));
+      }
+      const qs = p.toString();
+      return qs ? api(`${sec.api}?${qs}`) : cache[sec.key];
+    }
+
+    function renderToolbarFilters(key) {
+      if (key === 'students') {
+        return `<input class="input search-input" type="search" aria-label="جستجوی شاگرد" placeholder="جستجو نام، تخلص، نام پدر یا نمبر اساس..." value="${esc(filters.q)}" oninput="filters.q=this.value; refreshTableOnly()" />`;
+      }
+      if (key === 'classes') {
+        return `<select class="select" onchange="filters.academic_year_id=this.value; refreshTableOnly()">
+          <option value="">همه سال‌های درسی</option>
+          ${cache['academic-years'].map(y => `<option value="${y.id}" ${filters.academic_year_id == y.id ? 'selected' : ''}>${esc(y.name)}</option>`).join('')}
+        </select>`;
+      }
+      if (key === 'class-subjects') {
+        return `<select class="select" onchange="filters.class_id=this.value; refreshTableOnly()">
+          <option value="">همه کلاس‌ها</option>
+          ${cache.classes.map(c => `<option value="${c.id}" ${filters.class_id == c.id ? 'selected' : ''}>${esc(c.name)} (${esc(c.academic_year_name)})</option>`).join('')}
+        </select>`;
+      }
+      if (key === 'enrollments') {
+        return `<input class="input search-input" type="search" aria-label="جستجوی شاگرد" placeholder="نام یا نمبر اساس"
+          value="${esc(filters.q)}" oninput="filters.q=this.value; refreshTableOnly()">`;
+      }
+      return '';
+    }
+
+    function openCreate(studentId = null) {
+      editingId = null;
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      document.getElementById('modalTitle').textContent = `افزودن به ${sec.title}`;
+      buildForm(sec, null);
+      if (sec.key === 'enrollments') {
+        const classSelect = document.getElementById('entity-class_id');
+        if (workspaceClass) classSelect.value = workspaceClass;
+        if (studentId) document.getElementById('entity-student_id').value = studentId;
+      }
+      showEntityModal();
+    }
+
+    function openEdit(id) {
+      editingId = id;
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      const row = cache[sec.key].find(r => r.id == id);
+      if (!row) return;
+      document.getElementById('modalTitle').textContent = `ویرایش ${sec.title} (#${id})`;
+      buildForm(sec, row);
+      showEntityModal();
+    }
+
+    const entityBackdrop = document.getElementById('modalBackdrop');
+    let modalTrigger;
+
+    entityBackdrop.addEventListener('click', event => {
+      if (event.target === entityBackdrop) closeModal();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !event.defaultPrevented && entityBackdrop.classList.contains('open')
+          && !document.querySelector('.solar-dialog[open]')) closeModal();
+    });
+
+    function showEntityModal() {
+      modalTrigger = document.activeElement;
+      entityBackdrop.classList.add('open');
+      document.querySelector('.app').inert = true;
+      entityBackdrop.querySelector('.modal-body').scrollTop = 0;
+      entityBackdrop.querySelector('.modal').scrollTop = 0;
+      entityBackdrop.querySelector('.modal-close').focus({preventScroll: true});
+    }
+
+    function setFormHint(msg) {
+      const el = document.getElementById('formHint');
+      if (!el) return;
+      if (msg) {
+        el.textContent = msg;
+        el.classList.add('show');
+      } else {
+        el.textContent = '';
+        el.classList.remove('show');
+      }
+    }
+
+    function buildForm(sec, row) {
+      const grid = document.getElementById('formGrid');
+      const ctx = row || {};
+      setFormHint('');
+
+      grid.innerHTML = sec.fields.map(f => {
+        const isReq = f.required || (!row && f.requiredOnCreate);
+        let val = row ? row[f.name] : (f.defaultVal ?? '');
+        if (f.name === 'is_active' && row) val = (row.is_active == 1 || row.is_active === true) ? 'true' : 'false';
+        if (f.name === 'password') val = '';
+
+        if (f.type === 'solar-date') {
+          return `
+            <div class="field">
+              <label for="date-${f.name}">${esc(f.label)} ${isReq ? '<span class="req">*</span>' : ''}</label>
+              <input type="hidden" name="${f.name}" value="${esc(val ?? '')}" data-original="${esc(val ?? '')}" />
+              <button type="button" class="btn btn-outline" id="date-${f.name}" data-required="${isReq}"
+                aria-haspopup="dialog" onclick="solarDatePicker.open(this)">${esc(solarDatePicker.display(val) || 'انتخاب تاریخ')}</button>
+            </div>`;
+        }
+
+        if (f.type === 'select') {
+          const opts = f.options(ctx);
+          const hasEmptyOption = !isReq || f.nullable || opts.length === 0
+            || (!row && sec.key === 'enrollments' && ['student_id', 'class_id'].includes(f.name));
+          return `
+            <div class="field">
+              <label for="entity-${f.name}">${esc(f.label)} ${isReq ? '<span class="req">*</span>' : ''}</label>
+              <select class="select" id="entity-${f.name}" name="${f.name}" ${isReq ? 'required' : ''} ${f.onChange ? `onchange="${f.onChange}"` : ''}>
+                ${hasEmptyOption ? `<option value="">-- انتخاب کنید --</option>` : ''}
+                ${opts.map(o => `<option value="${esc(o.value)}" ${String(val ?? '') === String(o.value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="field">
+            <label for="entity-${f.name}">${esc(f.label)} ${isReq ? '<span class="req">*</span>' : ''}</label>
+            <input
+              class="input"
+              id="entity-${f.name}"
+              name="${f.name}"
+              type="${f.type || 'text'}"
+              ${f.dir ? `dir="${f.dir}"` : ''}
+              value="${esc(val ?? '')}"
+              ${f.step ? `step="${f.step}"` : ''}
+              ${f.min !== undefined ? `min="${f.min}"` : ''}
+              ${f.max !== undefined ? `max="${f.max}"` : ''}
+              ${isReq ? 'required' : ''}
+            />
+          </div>
+        `;
+      }).join('');
+
+      if (sec.key === 'students') {
+        grid.insertAdjacentHTML('beforeend', `
+          <div class="field">
+            <label for="studentPhotoUpload">عکس شاگرد (اختیاری)</label>
+            <input class="input" type="file" id="studentPhotoUpload" accept="image/jpeg,image/png" />
+            <small>JPG یا PNG، حداکثر ۵ مگابایت</small>
+            ${row?.photo_path ? `<img src="${esc(row.photo_path)}" alt="عکس فعلی شاگرد" width="56" height="84" style="object-fit:cover;" />` : ''}
+          </div>`);
+      }
+
+      if (sec.key === 'enrollments') {
+        const t1Val = document.querySelector('#entityForm select[name="term1_status"]')?.value || 'REGISTERED';
+        onTerm1StatusChange(t1Val);
+      }
+    }
+
+    function onTerm1StatusChange(t1Value) {
+      const sel2 = document.querySelector('#entityForm select[name="term2_status"]');
+      if (!sel2) return;
+      const emptyOpt = sel2.querySelector('option[value=""]');
+      if (t1Value === 'REGISTERED') {
+        sel2.value = '';
+        sel2.disabled = true;
+        if (emptyOpt) emptyOpt.textContent = '-- ابتدا وضعیت ترم اول را قطعی کنید --';
+        setFormHint('تا زمانی که وضعیت ترم اول در حالت «ثبت نام شده» است، وضعیت ترم دوم غیرفعال می‌ماند.');
+      } else {
+        sel2.disabled = false;
+        if (emptyOpt) emptyOpt.textContent = '-- هنوز تعیین نشده --';
+        setFormHint('');
+      }
+    }
+
+    function closeModal() {
+      entityBackdrop.classList.remove('open');
+      document.querySelector('.app').inert = false;
+      modalTrigger?.focus({preventScroll: true});
+    }
+
+    async function submitForm(e) {
+      e.preventDefault();
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      const fd = new FormData(e.target);
+      const payload = {};
+
+      for (const f of sec.fields) {
+        const raw = fd.get(f.name);
+        if (f.name === 'password' && editingId && (!raw || raw.trim() === '')) continue;
+        if (f.type === 'solar-date' && editingId != null &&
+            raw === e.target.elements.namedItem(f.name).dataset.original) continue;
+        if (f.type === 'solar-date' && f.required && !raw) {
+          setFormHint('لطفاً ' + f.label + ' را انتخاب کنید.');
+          e.target.querySelector('#date-' + f.name).focus();
+          return;
+        }
+
+        if (raw === null || String(raw).trim() === '') {
+          payload[f.name] = (f.type === 'number' && f.defaultVal !== undefined) ? f.defaultVal : null;
+        } else if (f.name === 'is_active') {
+          payload[f.name] = raw === 'true';
+        } else if (f.type === 'number' || f.name.endsWith('_id') || f.name.endsWith('_days')) {
+          payload[f.name] = Number(raw);
+        } else {
+          payload[f.name] = String(raw).trim();
+        }
+      }
+
+      const photo = e.target.querySelector('#studentPhotoUpload')?.files[0];
+      const save = e.target.querySelector('button[type="submit"]');
+      if (photo?.size > 5 * 1024 * 1024) {
+        setFormHint('حجم عکس نباید بیشتر از ۵ مگابایت باشد.');
+        return;
+      }
+      let recordSaved = false;
+      save.disabled = true;
+      try {
+        const wasEditing = editingId != null;
+        const record = await api(wasEditing ? `${sec.api}/${editingId}` : sec.api, {
+          method: wasEditing ? 'PATCH' : 'POST',
+          body: JSON.stringify(payload)
+        });
+        recordSaved = true;
+        if (photo) {
+          editingId = record.id;
+          await api(`/api/students/${record.id}/photo`, {
+            method: 'PUT', headers: {'Content-Type': 'application/octet-stream'}, body: photo
+          });
+        }
+        showToast(wasEditing ? 'تغییرات با موفقیت ذخیره شد' : 'رکورد جدید با موفقیت ثبت شد');
+        closeModal();
+        const affected = sec.key === 'classes' || sec.key === 'academic-years' || sec.key === 'enrollments'
+          || sec.key === 'teachers' || sec.key === 'subjects' ? [sec.key, 'classes', 'class-subjects', 'enrollments', 'teachers']
+          : [sec.key];
+        await Promise.all([...new Set(affected)].map(async key => {
+          cache[key] = await api(SECTIONS.find(section => section.key === key).api);
+        }));
+        if (!wasEditing && sec.key === 'students') {
+          location.hash = '#students/' + record.id;
+        } else {
+          renderNav();
+          await renderView();
+        }
+      } catch (err) {
+        if (photo && recordSaved && e.target.closest('.backdrop.open')) {
+          setFormHint('اطلاعات شاگرد ذخیره شد. عکس ذخیره نشد. ' + err.message);
+        } else {
+          showToast(err.message, false);
+        }
+      } finally {
+        save.disabled = false;
+      }
+    }
+
+    async function deleteRow(id) {
+      if (!confirm('آیا از حذف این رکورد مطمئن هستید؟')) return;
+      const sec = SECTIONS.find(s => s.key === currentSection);
+      try {
+        await api(`${sec.api}/${id}`, { method: 'DELETE' });
+        showToast('رکورد حذف شد');
+        await loadAllData();
+        if (studentRoute()?.[1] === String(id)) {
+          switchSection('students');
+        } else {
+          renderNav();
+          await renderView();
+        }
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    }
+
+    (async () => {
+      try {
+        account = await api('/api/auth/session');
+        if (account.must_change_password) {
+          location.replace('/login.html');
+          return;
+        }
+        await loadAllData();
+        initializeWorkspace();
+        renderLocation();
+      } catch (e) {
+        showToast('خطا در اتصال به سرور: ' + e.message, false);
+      }
+    })();
+  </script>
+</body>
+</html>

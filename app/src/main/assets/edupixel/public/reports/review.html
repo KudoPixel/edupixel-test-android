@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>برگه نظریه و تائیدیه</title>
+
+  <!-- فونت وزیر (Vazirmatn) -->
+
+  <style>
+    @font-face { font-family: Vazirmatn; src: url('/transcript/Vazirmatn.ttf'); font-weight: 100 900; }
+    .review-banner { display: flex; align-items: center; justify-content: space-between; gap: 3mm; padding: 0 0 2mm; font-size: 8pt; font-weight: 700; }
+    .review-banner img { width: calc(10mm * 7 / 6); height: 10mm; object-fit: contain; flex: none; }
+    .stats-row[data-review-stats] { grid-template-columns: repeat(var(--stat-count), minmax(0, 1fr)); gap: 1.5mm; }
+    .stats-row[data-review-stats] .stat-label { white-space: normal; text-align: center; line-height: 1.1; padding: 0 .5mm; }
+
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 5mm 6mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* کادر اصلی یکپارچه */
+    .main-frame {
+      flex: 1;
+      border: 1.2px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* هر یک از ۴ بخش اصلی */
+    .review-section {
+      border-bottom: 1px solid var(--border-color);
+      padding: 2mm 3mm 2.5mm;
+      display: flex;
+      flex-direction: column;
+      gap: 2mm;
+    }
+
+    .review-section.sec-1 { flex: 1.05; }
+    .review-section.sec-2 { flex: 1.3; }
+    .review-section.sec-3 { flex: 1.15; }
+
+    .final-approval-section {
+      flex: 0.72;
+      padding: 2.5mm 3.5mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    /* ردیف عنوان و مشخصات بالای هر بخش */
+    .sec-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      font-size: 7.4pt;
+      white-space: nowrap;
+    }
+
+    .sec-title-box {
+      border: 0.8px solid var(--border-color);
+      padding: 0.8mm 3mm;
+      font-weight: 700;
+      font-size: 7.3pt;
+      flex-shrink: 0;
+    }
+
+    .sec-title-box.wide {
+      font-size: 6.7pt;
+      padding: 0.8mm 2mm;
+    }
+
+    .sec-meta-info {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3mm;
+      font-weight: 600;
+      font-size: 7.3pt;
+    }
+
+    .sec-desc {
+      font-size: 7.1pt;
+      font-weight: 500;
+      line-height: 1.45;
+    }
+
+    /* ردیف جعبه‌های آمار ۶تایی و ۵تایی */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4mm;
+      align-items: stretch;
+    }
+
+    .stat-box {
+      border: 0.75px solid var(--border-color);
+      display: grid;
+      grid-template-columns: 1.35fr 0.75fr;
+      height: 6.4mm;
+      font-size: 7pt;
+    }
+
+    .stat-box.wide-label {
+      grid-template-columns: 1.75fr 0.65fr;
+    }
+
+    .stat-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      padding: 0 1mm;
+      white-space: nowrap;
+      border-left: 0.75px solid var(--border-color);
+    }
+
+    .stat-val {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 7.6pt;
+    }
+
+    .inline-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.2pt;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .inline-signer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2mm;
+      font-size: 7.2pt;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* ردیف امضاکنندگان بخش دوم (هیئت سه نفری + سرمعلم + مدیر تدریسی + آمر لیسه) */
+    .committee-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3mm;
+      margin-top: 0.5mm;
+      flex: 1;
+      align-items: start;
+    }
+
+    .committee-member {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2mm;
+      font-size: 7pt;
+      text-align: center;
+    }
+
+    .committee-role {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .committee-name {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* ردیف امضاهای بخش سوم */
+    .dev-sigs-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10mm;
+      margin-top: 1.5mm;
+      padding: 0 14mm;
+      font-size: 7.4pt;
+      font-weight: 700;
+    }
+
+    .dev-sigs-row div:first-child { text-align: center; }
+    .dev-sigs-row div:last-child { text-align: center; }
+
+    /* بخش چهارم: تائیدی آمریت معارف شهر */
+    .final-title {
+      font-size: 7.4pt;
+      font-weight: 700;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body data-report="review">
+  <div class="toolbar no-print">
+    <button type="button" class="btn-print" id="printReport" disabled>چاپ برگه نظریه و تائیدیه (A4 افقی)</button>
+    <span id="overflowStatus" class="status-badge" role="status">در حال دریافت گزارش…</span>
+  </div>
+  <div id="reportPages"></div>
+  <template id="reportTemplate">
+  <div class="a4-landscape report-page">
+    <header class="review-banner">
+      <img src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg" alt="نشان امارت اسلامی افغانستان">
+      <span>برگه نظریه و تائیدیه جدول نتایج</span>
+      <span data-period></span>
+      <img src="/transcript/MinistryOfEducation-Logo.svg" alt="نشان وزارت معارف">
+    </header>
+    <main class="main-frame">
+
+      <!-- ۱. بخش نظر نگران -->
+      <section class="review-section sec-1">
+        <div class="sec-head-row">
+          <div class="sec-title-box">نظر نگران:</div>
+          <div class="sec-meta-info">
+            <span data-class></span>
+            <span data-school></span>
+            <span data-year></span>
+          </div>
+        </div>
+
+        <p class="sec-desc">
+          برویت شقه ها، کتاب اساس، جدول نتایج صنف قبلی و اسناد لازم با درک و مسؤلیت حال و آینده ترتیب گردیده است که شرح احصائیه آن قرار ذیل می‌باشد:
+        </p>
+
+        <div class="stats-row" data-review-stats></div>
+
+        <div class="stats-row">
+          <div class="stat-box wide-label"><span class="stat-label">تعداد شاگردان از شماره 1 الی</span><span class="stat-val" data-student-count></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات فهرست</span><span class="stat-val" data-list-pages></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات جدول</span><span class="stat-val" data-ledger-pages></span></div>
+          <div class="inline-status">صحت است.</div>
+          <div class="inline-signer"><span>نگران:</span><span data-homeroom></span></div>
+        </div>
+      </section>
+
+      <!-- ۲. بخش نظر هیئت سه نفری لیسه مربوطه -->
+      <section class="review-section sec-2">
+        <div class="sec-head-row">
+          <div class="sec-title-box">نظر هیئت سه نفری لیسه مربوطه:</div>
+          <div class="sec-meta-info">
+            <span data-class></span>
+            <span data-school></span>
+            <span data-year></span>
+          </div>
+        </div>
+
+        <p class="sec-desc">
+          تمام معلومات مندرج جدول نتایج متذکره با شقه ها، جدول نتایج صنف قبلی و اسناد لازم با درک مسؤلیت حال و آینده تدقیق و تطبیق گردید، که شرح احصائیه آن قرار ذیل می‌باشد:
+        </p>
+
+        <div class="stats-row" data-review-stats></div>
+
+        <div class="stats-row">
+          <div class="stat-box wide-label"><span class="stat-label">تعداد شاگردان از شماره 1 الی</span><span class="stat-val" data-student-count></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات فهرست</span><span class="stat-val" data-list-pages></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات جدول</span><span class="stat-val" data-ledger-pages></span></div>
+          <div class="inline-status">صحت است.</div>
+          <div class="inline-signer"></div>
+        </div>
+
+        <div class="committee-grid">
+          <div class="committee-member">
+            <span class="committee-role">هیئت اول:</span>
+            <span class="committee-name" data-committee-member-1></span>
+          </div>
+          <div class="committee-member">
+            <span class="committee-role">هیئت دوم:</span>
+            <span class="committee-name" data-committee-member-2></span>
+          </div>
+          <div class="committee-member">
+            <span class="committee-role">هیئت سوم:</span>
+            <span class="committee-name" data-committee-member-3></span>
+          </div>
+          <div class="committee-member">
+            <span class="committee-role">سرمعلم مربوطه:</span>
+            <span class="committee-name" data-head-teacher></span>
+          </div>
+          <div class="committee-member">
+            <span class="committee-role">مدیر تدریسی مربوطه:</span>
+            <span class="committee-name" data-academic-director></span>
+          </div>
+          <div class="committee-member">
+            <span class="committee-role">آمر مکتب:</span>
+            <span class="committee-name" data-principal></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ۳. بخش نظر عضو انکشاف مسلکی و تائیدی آمریت زون -->
+      <section class="review-section sec-3">
+        <div class="sec-head-row">
+          <div class="sec-title-box wide">نظر عضو انکشاف مسلکی و تائیدی آمریت زون تربیه معلم و انکشاف مسلکی</div>
+          <div class="sec-meta-info">
+            <span data-class></span>
+            <span data-school></span>
+            <span data-year></span>
+          </div>
+        </div>
+
+        <p class="sec-desc">
+          تمام معلومات مندرج جدول نتایج که از طرف نهاد تعلیمی متذکره ترتیب گردیده است با اسناد لازم تدقیق و تطبیق شد که شرح احصائیه آن قرار ذیل می‌باشد:
+        </p>
+
+        <div class="stats-row" data-review-stats></div>
+
+        <div class="stats-row">
+          <div class="stat-box wide-label"><span class="stat-label">تعداد شاگردان از شماره 1 الی</span><span class="stat-val" data-student-count></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات فهرست</span><span class="stat-val" data-list-pages></span></div>
+          <div class="stat-box"><span class="stat-label">صفحات جدول</span><span class="stat-val" data-ledger-pages></span></div>
+          <div class="inline-status">تائید و صحت است.</div>
+          <div>&nbsp;</div>
+        </div>
+
+        <div class="dev-sigs-row">
+          <div>نام و امضاء عضو علمی و انکشاف مسلکی</div>
+          <div>تائیدی آمریت زون تربیه معلم و انکشاف مسلکی</div>
+        </div>
+      </section>
+
+      <!-- ۴. بخش تائیدی آمریت معارف شهر -->
+      <section class="final-approval-section">
+        <div class="final-title">تائیدی آمریت معارف شهر:</div>
+      </section>
+
+    </main>
+  </div>
+  </template>
+  <script src="/transcript/academic-year.js" defer></script>
+  <script src="/reports/grade12.js" defer></script>
+  <script src="/reports/preview.js" defer></script>
+</body>
+</html>

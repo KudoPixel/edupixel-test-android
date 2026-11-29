@@ -1,0 +1,562 @@
+<style>
+    :root {
+      --a4-l-width: 297mm;
+      --a4-l-height: 210mm;
+      --border-color: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
+      background-color: #e5e7eb;
+      color: #000000;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* نوار ابزار فقط برای نمایش در صفحه (در چاپ مخفی می‌شود) */
+    .toolbar {
+      width: var(--a4-l-width);
+      margin: 10px auto 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #ffffff;
+      padding: 8px 14px;
+      border-radius: 6px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      font-size: 12px;
+    }
+
+    .btn-print {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #1e40af;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      color: #15803d;
+      font-weight: 500;
+    }
+
+    .status-badge.error {
+      color: #b91c1c;
+    }
+
+    /* صفحه دقیق A4 افقی */
+    .a4-landscape {
+      width: var(--a4-l-width);
+      height: var(--a4-l-height);
+      margin: 0 auto 20px;
+      padding: 4mm 5mm;
+      background: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* بخش بالای صفحه */
+    .top-section {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 0;
+      flex-shrink: 0;
+    }
+
+    .top-right-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
+
+    .header-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      padding: 0 12mm 0.8mm 12mm;
+    }
+
+    /* نگهدارنده ۱:۱ لوگوها با کاور از وسط */
+    .emblem {
+      width: 15mm;
+      height: 15mm;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    .header-titles {
+      flex: 1;
+      text-align: center;
+      font-size: 7.5pt;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    /* نوار اطلاعات صنف چسبیده به جدول احصائیه و جدول نتایج */
+    .class-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1.2px solid var(--border-color);
+      border-bottom: none;
+      border-left: none;
+      padding: 0.6mm 2.5mm;
+      font-size: 6.8pt;
+      font-weight: 700;
+      height: 5mm;
+      white-space: nowrap;
+    }
+
+    /* جدول خلاصه نتایج بالا سمت چپ: هم‌تراز با خط بین «تهذیب» و «مجموعه نمرات» */
+    .summary-mini-wrap {
+      width: 72.3mm;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-mini {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.2px solid var(--border-color);
+      border-bottom: none;
+    }
+
+    .summary-mini th,
+    .summary-mini td {
+      border: 0.8px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      font-size: 5.75pt;
+      padding: 0.2mm 0.5mm;
+      line-height: 1.15;
+      height: 3.7mm;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .summary-mini tr:last-child td {
+      border-bottom: none;
+    }
+
+    .summary-mini th {
+      font-weight: 700;
+    }
+
+    .summary-mini td:nth-child(even) {
+      font-weight: 700;
+    }
+
+    /* جدول اصلی نمرات (۴ شاگرد در هر صفحه) */
+    .ledger-wrap {
+      border: 1.2px solid var(--border-color);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .ledger-table th,
+    .ledger-table td {
+      border: 1px solid var(--border-color);
+      text-align: center;
+      vertical-align: middle;
+      padding: 0.05mm 0.15mm;
+      font-size: 6.4pt;
+      line-height: 1.1;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .ledger-table th {
+      font-weight: 700;
+      background: #fafafa;
+    }
+
+    /* حذف دقیق لبه‌های بیرونی جدول */
+    .ledger-table thead tr.row-h-top th {
+      border-top: none;
+    }
+
+    .ledger-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ledger-table thead tr.row-h-top th:first-child,
+    .ledger-table tbody tr.student-start td:first-child,
+    .ledger-table tbody tr.row-note td:first-child {
+      border-right: none;
+    }
+
+    .ledger-table thead tr.row-h-top th:last-child,
+    .ledger-table tbody tr.student-start td:last-child,
+    .ledger-table tbody tr.row-note td:last-child {
+      border-left: none;
+    }
+
+    /* متن عمودی پایین به بالا */
+    .v-text {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.05;
+      font-size: 6pt;
+    }
+
+    .v-text-sm {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.05;
+      font-size: 5.5pt;
+    }
+
+    .v-data {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 1.1;
+      font-size: 6.5pt;
+      font-weight: 600;
+    }
+
+    /* سلول مورب امتحانات / مضامین */
+    .diag-cell {
+      position: relative;
+      height: 20mm;
+      background: linear-gradient(
+        to bottom right,
+        transparent calc(50% - 0.35px),
+        #000000 calc(50% - 0.35px),
+        #000000 calc(50% + 0.35px),
+        transparent calc(50% + 0.35px)
+      );
+    }
+
+    .diag-top {
+      position: absolute;
+      top: 1.5mm;
+      left: 1.5mm;
+      font-size: 5.8pt;
+      font-weight: 700;
+    }
+
+    .diag-bottom {
+      position: absolute;
+      bottom: 1.5mm;
+      right: 1.5mm;
+      font-size: 5.8pt;
+      font-weight: 700;
+    }
+
+    .row-h-top th {
+      height: 4.2mm;
+      font-size: 6.2pt;
+    }
+
+    .row-h-sub th {
+      height: 15.8mm;
+    }
+
+    .row-exam td {
+      height: 6.8mm;
+      font-weight: 600;
+      font-size: 6.6pt;
+    }
+
+    .row-exam-label {
+      font-size: 6pt !important;
+      font-weight: 600;
+    }
+
+    .row-note td {
+      height: 4.5mm;
+      font-size: 6.2pt;
+      font-weight: 600;
+      text-align: right;
+      padding-right: 3mm;
+      background: #fdfdfd;
+    }
+
+    /* پاورقی: ۵ امضا با فاصله مساوی + شمارنده صفحه ساده */
+    .footer-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: 1mm;
+    }
+
+    .doc-footer {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4mm;
+      align-items: end;
+      padding: 0 2mm 1.8mm;
+      font-size: 6.4pt;
+      font-weight: 700;
+    }
+
+    .footer-sig-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .footer-sig-line {
+      width: 78%;
+      border-bottom: 0.7px dotted #6b7280;
+      margin-bottom: 1.4mm;
+    }
+
+    .page-counter-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding-left: 1mm;
+    }
+
+    .page-counter {
+      font-size: 6.5pt;
+      font-weight: 700;
+    }
+
+    /* تنظیمات دقیق چاپ A4 افقی */
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .a4-landscape {
+        width: var(--a4-l-width);
+        height: var(--a4-l-height);
+        margin: 0 !important;
+        box-shadow: none !important;
+        page-break-after: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  
+    @font-face { font-family: Vazirmatn; src: url('/transcript/Vazirmatn.ttf') format('truetype'); font-display: swap; }
+    .emblem img { object-fit: contain; }
+    @media print { #reportPages > .report-page + .report-page { break-before: page; page-break-before: always; } }
+</style>
+<template>
+<div class="a4-landscape report-page">
+
+    <!-- بخش بالای جدول -->
+    <header class="top-section">
+      <div class="top-right-area">
+        <div class="header-main">
+          <div class="emblem">
+            <img
+              src="/transcript/Arms-of-the-Islamic-Emirate-of-Afghanistan.svg"
+              alt="نشان امارت اسلامی افغانستان"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+
+          <div class="header-titles">
+            <div>وزارت معارف</div>
+            <div data-province></div>
+            <div data-office></div>
+            <div data-school></div>
+          </div>
+
+          <div class="emblem">
+            <img
+              src="/transcript/MinistryOfEducation-Logo.svg"
+              alt="نشان وزارت معارف"
+              referrerpolicy="no-referrer"
+            />
+          </div>
+        </div>
+
+        <div class="class-bar">
+          <span data-class></span>
+          <span data-year></span>
+          <span data-homeroom></span>
+        </div>
+      </div>
+
+      <!-- جدول خلاصه نتایج بالا سمت چپ -->
+      <div class="summary-mini-wrap">
+        <table class="summary-mini">
+          <colgroup>
+            <col style="width: 31%;" />
+            <col style="width: 19%;" />
+            <col style="width: 31%;" />
+            <col style="width: 19%;" />
+          </colgroup>
+          <thead><tr>
+            <th colspan="2">خلص احصایه نتایج امتحان چهارونیم ماهه</th>
+            <th colspan="2">خلص احصایه نتایج امتحان سالانه</th>
+          </tr></thead><tbody data-summary></tbody></table>
+      </div>
+    </header>
+
+    <!-- جدول اصلی نمرات (۴ شاگرد) -->
+    <main class="ledger-wrap">
+      <table class="ledger-table">
+        <colgroup>
+          <!-- مجموع عرض‌ها = 286.4mm -->
+          <col style="width: 5.5mm;" />  <!-- شماره -->
+          <col style="width: 8.0mm;" />  <!-- اسم -->
+          <col style="width: 8.0mm;" />  <!-- نام پدر -->
+          <col style="width: 8.0mm;" />  <!-- نام پدر کلان -->
+          <col style="width: 7.0mm;" />  <!-- نمبر اساس -->
+          <col style="width: 8.5mm;" />  <!-- نمبر تذکره -->
+          <col style="width: 21.4mm;" /> <!-- امتحانات / مضامین -->
+          <!-- ۲۰ مضمون × 7.4mm = 148.0mm -->
+          <col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" />
+          <col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" />
+          <col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" />
+          <col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" />
+          <col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" /><col style="width: 7.4mm;" />
+          <!-- بخش سمت چپ از خط «مجموعه نمرات» به بعد = دقیقاً 72.0mm (هم‌تراز با جدول احصائیه بالا) -->
+          <col style="width: 8.5mm;" />  <!-- مجموعه نمرات -->
+          <col style="width: 8.5mm;" />  <!-- اوسط نمرات -->
+          <col style="width: 22.0mm;" /> <!-- نتیجه -->
+          <col style="width: 6.0mm;" />  <!-- درجه -->
+          <col style="width: 5.4mm;" /><col style="width: 5.4mm;" /><col style="width: 5.4mm;" /><col style="width: 5.4mm;" /><col style="width: 5.4mm;" />
+        </colgroup>
+        <thead>
+          <tr class="row-h-top">
+            <th rowspan="2"><span class="v-text">شماره</span></th>
+            <th colspan="3">شهرت</th>
+            <th rowspan="2"><span class="v-text">نمبر اساس</span></th>
+            <th rowspan="2"><span class="v-text">نمبر تذکره</span></th>
+            <th rowspan="2" class="diag-cell">
+              <span class="diag-top">امتحانات</span>
+              <span class="diag-bottom">مضامین</span>
+            </th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm"></span></th>
+            <th rowspan="2"><span class="v-text-sm">مجموعه نمرات</span></th>
+            <th rowspan="2"><span class="v-text-sm">اوسط نمرات</span></th>
+            <th rowspan="2">نتیجه</th>
+            <th rowspan="2"><span class="v-text">درجه</span></th>
+            <th colspan="5">ضوابط حاضری</th>
+          </tr>
+          <tr class="row-h-sub">
+            <th><span class="v-text">اسم</span></th>
+            <th><span class="v-text">نام پدر</span></th>
+            <th><span class="v-text-sm">نام پدر کلان</span></th>
+            <th><span class="v-text-sm">ایام سال تعلیمی</span></th>
+            <th><span class="v-text-sm">حاضر</span></th>
+            <th><span class="v-text-sm">غیر حاضر</span></th>
+            <th><span class="v-text-sm">مریض</span></th>
+            <th><span class="v-text-sm">رخصت</span></th>
+          </tr>
+        </thead>
+        <tbody data-ledger></tbody>
+      </table>
+    </main>
+
+    <!-- پاورقی: ۵ امضا با فاصله مساوی + شمارنده صفحه ساده -->
+    <footer class="footer-wrap">
+      <div class="doc-footer">
+        <div class="footer-sig-item">
+          <div class="footer-sig-line"></div>
+          <span>امضاء نگران</span><span class="sig-sub" data-homeroom-name></span>
+        </div>
+        <div class="footer-sig-item">
+          <div class="footer-sig-line"></div>
+          <span>امضاء سرمعلم</span><span class="sig-sub" data-head-teacher></span>
+        </div>
+        <div class="footer-sig-item">
+          <div class="footer-sig-line"></div>
+          <span>تائید مدیر/ آمر لیسه</span><span class="sig-sub" data-principal></span>
+        </div>
+        <div class="footer-sig-item">
+          <div class="footer-sig-line"></div>
+          <span>عضو علمی و انکشاف مسلکی</span>
+        </div>
+        <div class="footer-sig-item">
+          <div class="footer-sig-line"></div>
+          <span>تائید آمریت معارف حوزه/ ولسوالی</span><span class="sig-sub" data-office-name></span>
+        </div>
+      </div>
+      <div class="page-counter-bar">
+        <span class="page-counter" data-page></span>
+      </div>
+    </footer>
+
+  </div>
+</template>
